@@ -4,9 +4,9 @@ import {WorkspaceHeader} from '@/components/layout/workspace-header';
 import {Select,SelectTrigger,SelectValue,SelectContent,SelectItem} from '@/components/ui/select';
 import {BookOpen,Cloud,SlidersHorizontal,ChartNoAxesCombined,Activity,Coins,LifeBuoy} from 'lucide-react';
 const sectionIcons=[BookOpen,Cloud,SlidersHorizontal,ChartNoAxesCombined,Activity,Coins,LifeBuoy];
-const descriptions=['How post monitoring works','Automated and manual runs','Find the right job and attempt','Posts, outcomes and API usage','Follow processing stages','Understand AI estimates','Resolve common issues'];
-export function DocumentationHeader({contents}:{contents:string[][]}){
- const [section,setSection]=useState('overview');
+const defaultDescriptions=['How post monitoring works','Automated and manual runs','Find the right job and attempt','Posts, outcomes and API usage','Follow processing stages','Understand AI estimates','Resolve common issues'];
+export function DocumentationHeader({contents,descriptions=defaultDescriptions}:{contents:string[][];descriptions?:string[]}){
+ const [section,setSection]=useState(contents[0][0]);
  useEffect(()=>{
   const root=document.querySelector<HTMLElement>('.docs-guide');if(!root)return;
   let frame=0,locked='',timer:ReturnType<typeof setTimeout>|undefined;
