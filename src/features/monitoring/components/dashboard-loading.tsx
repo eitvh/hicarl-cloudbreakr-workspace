@@ -14,7 +14,7 @@ export function DashboardLoading() {
             <i className="loading-line w-20"/>
           </div>
           <div className="dash-heading">
-            <div className="pipeline-identity"><Image className="instagram-outline" src="/brand/instagram-outline.svg" alt="" width={36} height={36}/><h1>IG Post Pipeline Automation</h1></div>
+            <div className="pipeline-identity"><Image className="instagram-outline" src="/brand/instagram-outline.svg" alt="" width={36} height={36}/><h1>IG Post Embeddings Pipeline Automation</h1></div>
             <i className="loading-line w-32"/>
           </div>
         </header>
