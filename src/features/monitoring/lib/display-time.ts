@@ -8,7 +8,7 @@ export function startedDay(value:unknown,zone='Asia/Kuala_Lumpur'){
  if(!value)return '';let iso=String(value).replace(' ','T').replace(/(\.\d{3})\d+/,'$1');if(!/(Z|[+-]\d{2}:?\d{2})$/i.test(iso))iso+='Z';const d=new Date(iso);if(!Number.isFinite(d.getTime()))return '';const parts=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);return ['year','month','day'].map(k=>parts.find(p=>p.type===k)!.value).join('-');
 }
 
-function timestamp(value: unknown) {
+export function timestamp(value: unknown) {
  if (!value) return NaN;
  const iso = String(value).replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1');
  return Date.parse(/(Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : iso + 'Z');
