@@ -2,8 +2,9 @@
 import {useEffect,useRef,useState} from 'react';
 import {ManualDatePicker,ManualHourPicker} from './manual-window-pickers';
 import {Menu} from '@base-ui/react/menu';
-import {ChevronDown,Plus} from 'lucide-react';
+import {ChevronDown,Pause,Plus} from 'lucide-react';
 import Image from 'next/image';
+import {Dialog,DialogClose,DialogContent,DialogDescription,DialogTitle,DialogTrigger} from '@/components/ui/dialog';
 import {Button} from '@/components/ui/button';
 import {Sheet,SheetContent,SheetDescription,SheetTitle} from '@/components/ui/sheet';
 
@@ -45,14 +46,13 @@ export function ManualJobForm({region,rows,refresh,onInspect}:{region:string;row
  });
  async function updateJob(row:Run,aws:boolean){
   const running=row.status==='running';
-  if(active || (running && !window.confirm('Interrupt '+row.job_id+'?')))return;
+  if(active)return;
   setActive(String(row.job_id));setFeedback('');
   try{
    const response=await fetch('/api/monitoring/manual-jobs',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({action:running?'stop':aws?'retry':'resume_from_pc',job_id:row.job_id,attempt_no:Number(row.attempt_no)})});
    const result=await response.json();
    if(!response.ok)throw new Error(result.error||'Request failed.');
-   setFeedback(String(row.job_id)+': '+result.status);
    await refresh();
   }catch(error){setFeedback(error instanceof Error?error.message:'Request failed.')}
   finally{setActive('')}
@@ -102,7 +102,18 @@ export function ManualJobForm({region,rows,refresh,onInspect}:{region:string;row
       </div>
       <div className="managed-job-actions">
        <Button variant="ghost" size="sm" onClick={()=>{setManaging(false);onInspect(row)}}>View details</Button>
-       {(aws || (transferred && row.status!=='running'))&&<Button variant={row.status==='running'?'outline':'default'} size="sm" disabled={!!active} onClick={()=>void updateJob(row,aws)}>{active===row.job_id?'Sending...':row.status==='running'?'Interrupt':aws?'Resume':'Resume on dashboard'}</Button>}
+       {row.status==='running'?aws&&<Dialog key={id+'-'+row.attempt_no}>
+        <DialogTrigger render={<Button variant="outline" size="sm" disabled={!!active}/>}>{active===id?'Sending...':'Interrupt'}</DialogTrigger>
+        <DialogContent className="manual-interrupt-dialog" showCloseButton={false}>
+         <span className="manual-interrupt-icon" aria-hidden="true"><Pause size={19}/></span>
+         <DialogTitle>Interrupt this job?</DialogTitle>
+         <DialogDescription>This will request a stop for attempt {row.attempt_no} in {row.region_key==='HK'?'Hong Kong':row.region_key==='MY'?'Malaysia':row.region_key}.</DialogDescription>
+         <div className="manual-interrupt-actions">
+          <DialogClose render={<Button variant="outline"/>}>Keep running</DialogClose>
+          <DialogClose render={<Button variant="destructive" disabled={!!active}/>} onClick={()=>void updateJob(row,true)}>Interrupt job</DialogClose>
+         </div>
+        </DialogContent>
+       </Dialog>:(aws||transferred)&&<Button size="sm" disabled={!!active} onClick={()=>void updateJob(row,aws)}>{active===id?'Sending...':aws?'Resume':'Resume on dashboard'}</Button>}
       </div>
      </article>
     })}
