@@ -3,15 +3,22 @@ import { awsCredentialsProvider } from "@vercel/functions/oidc";
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, validSession } from "@/lib/auth";
 
-import { collections } from "@/features/monitoring/server/dashboard";
+
 
 export async function GET(request:NextRequest) {
   if (!validSession(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.json({error:"Sign in again."},{status:401});
   try {
-    const {state}=await collections("manual");
-    const transferred=await state.find({record_type:"source_job",pc_attempt:{$exists:true}},
-      {projection:{_id:1,pc_attempt:1},maxTimeMS:8000}).toArray();
-    return NextResponse.json(Object.fromEntries(transferred.map(job=>[job._id,job.pc_attempt])),{headers:{"Cache-Control":"private, no-store"}});
+    const result = await client.send(new InvokeCommand({
+      FunctionName: "ig-post-manual-lambda",
+      InvocationType: "RequestResponse",
+      Payload: Buffer.from(JSON.stringify({action: "worker_ownership"})),
+    }));
+    if (result.FunctionError || !result.Payload) throw new Error("Ownership lookup failed");
+    const {transferred} = JSON.parse(Buffer.from(result.Payload).toString("utf8"));
+    if (!transferred || typeof transferred !== "object" || Array.isArray(transferred)) {
+      throw new Error("Unexpected ownership response");
+    }
+    return NextResponse.json(transferred,{headers:{"Cache-Control":"private, no-store"}});
   } catch {
     return NextResponse.json({error:"Could not check worker ownership."},{status:503});
   }
