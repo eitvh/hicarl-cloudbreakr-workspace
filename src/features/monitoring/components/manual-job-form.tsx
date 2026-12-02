@@ -1,0 +1,153 @@
+'use client';
+import {useEffect,useRef,useState} from 'react';
+import {ManualDatePicker,ManualHourPicker} from './manual-window-pickers';
+import {Menu} from '@base-ui/react/menu';
+import {ChevronDown,Plus} from 'lucide-react';
+import Image from 'next/image';
+import {Button} from '@/components/ui/button';
+import {Sheet,SheetContent,SheetDescription,SheetTitle} from '@/components/ui/sheet';
+
+type Run = Record<string,string|number|null>;
+export function ManualJobForm({region,rows,refresh,onInspect}:{region:string;rows:Run[];refresh:()=>Promise<void>;onInspect:(run:Run)=>void}){
+ const [managing,setManaging]=useState(false);
+ const [active,setActive]=useState('');
+ const [feedback,setFeedback]=useState('');
+ const [transferred,setTransferred]=useState<Record<string,number>|null>(null);
+ useEffect(()=>{
+  if(!managing)return;
+  const controller=new AbortController();
+  fetch('/api/monitoring/manual-jobs',{cache:'no-store',signal:controller.signal})
+   .then(async response=>{if(!response.ok)throw Error();return response.json()})
+   .then(value=>{if(!controller.signal.aborted)setTransferred(value)})
+   .catch(()=>{if(!controller.signal.aborted){setTransferred(null);setFeedback('Could not check worker ownership. Reopen to retry.')}});
+  return ()=>controller.abort();
+ },[managing,rows]);
+ const latest=new Map<string,Run>();
+ for(const row of rows){
+  if(row.approach!=='manual')continue;
+  const key=String(row.job_id);
+  if(Number(row.attempt_no)>Number(latest.get(key)?.attempt_no??0))latest.set(key,row);
+ }
+ // Keep active jobs visible. Once a region is idle, show only its latest
+ // attempt if that attempt can still need operator attention.
+ const byRegion=new Map<string,Run[]>();
+ for(const row of latest.values()){
+  const regionKey=String(row.region_key);
+  const group=byRegion.get(regionKey)??[];
+  group.push(row);
+  byRegion.set(regionKey,group);
+ }
+ const jobs=[...byRegion.values()].flatMap(group=>{
+  const running=group.filter(row=>row.status==='running' && !row.finished_at);
+  if(running.length)return running;
+  const newest=group.reduce((a,b)=>String(a.started_at)>=String(b.started_at)?a:b);
+  return ['cancelled','interrupted','failed'].includes(String(newest.status))?[newest]:[];
+ });
+ async function updateJob(row:Run,aws:boolean){
+  const running=row.status==='running';
+  if(active || (running && !window.confirm('Interrupt '+row.job_id+'?')))return;
+  setActive(String(row.job_id));setFeedback('');
+  try{
+   const response=await fetch('/api/monitoring/manual-jobs',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action:running?'stop':aws?'retry':'resume_from_pc',job_id:row.job_id,attempt_no:Number(row.attempt_no)})});
+   const result=await response.json();
+   if(!response.ok)throw new Error(result.error||'Request failed.');
+   setFeedback(String(row.job_id)+': '+result.status);
+   await refresh();
+  }catch(error){setFeedback(error instanceof Error?error.message:'Request failed.')}
+  finally{setActive('')}
+ }
+ const arrow=useRef<HTMLButtonElement>(null);
+ const [open,setOpen]=useState(false);
+ const [location,setLocation]=useState('HK');
+ const [fromDate,setFromDate]=useState('');
+ const [untilDate,setUntilDate]=useState('');
+ const [fromHour,setFromHour]=useState('00');
+ const [untilHour,setUntilHour]=useState('00');
+ const [limit,setLimit]=useState('2');
+ const [busy,setBusy]=useState(false);
+ const [message,setMessage]=useState('');
+ const [submitted,setSubmitted]=useState(false);
+ const request=useRef({key:'',id:''});
+ function openForm(){
+  setMessage('');setSubmitted(false);setLimit('2');
+  setLocation(region==='MY'?'MY':'HK');setFromDate('');setUntilDate('');setFromHour('00');setUntilHour('00');setOpen(true);
+ }
+ const from=fromDate && fromDate+'T'+fromHour+':00';
+ const until=untilDate && untilDate+'T'+untilHour+':00';
+ return <>
+  <div className="manual-job-split" role="group" aria-label="Manual job controls">
+   <Button variant="outline" size="sm" onClick={()=>{setFeedback('');setManaging(true);void refresh()}}>Manage jobs</Button>
+   <Menu.Root><Menu.Trigger ref={arrow} render={<Button variant="outline" size="sm" aria-label="More manual job actions"/>}><ChevronDown size={14}/></Menu.Trigger>
+    <Menu.Portal><Menu.Positioner align="end" sideOffset={6} className="z-50"><Menu.Popup className="manual-job-menu">
+     <Menu.Item onClick={openForm}><Plus size={15}/>Create manual job</Menu.Item>
+    </Menu.Popup></Menu.Positioner></Menu.Portal>
+   </Menu.Root>
+  </div>
+  <Sheet open={managing} onOpenChange={setManaging}><SheetContent className="notification-panel manual-job-popup demo-management">
+   <header><SheetTitle>Manage manual jobs</SheetTitle><SheetDescription>Current manual jobs by region</SheetDescription></header>
+   <div className="managed-job-list">
+    {jobs.length===0&&<p className="text-sm text-muted-foreground">No running or stopped manual jobs.</p>}
+    {jobs.map(row=>{
+     const id=String(row.job_id);
+     const aws=/^manual-(HK|MY)-aws-/.test(id) || (transferred?.[id]!==undefined && Number(row.attempt_no)>transferred[id]);
+     return <article key={String(row.job_id)} className="managed-job-card">
+      <div className="flex min-w-0 items-center gap-3">
+       {(row.region_key==='HK'||row.region_key==='MY')&&<Image src={row.region_key==='HK'?'/brand/hong-kong.svg':'/brand/malaysia.svg'} alt="" width={24} height={17}/>}
+       <div className="min-w-0">
+        <h3 className="text-sm font-semibold">{row.region_key==='HK'?'Hong Kong':row.region_key==='MY'?'Malaysia':row.region_key}</h3>
+        <p className="text-sm text-muted-foreground">Attempt {row.attempt_no} &middot; <span className="capitalize">{row.status}</span> &middot; {aws?'Dashboard worker':transferred?'Local PC':'Checking worker...'}</p>
+        <code className="managed-job-id" title={id}>{id}</code>
+       </div>
+      </div>
+      <div className="managed-job-actions">
+       <Button variant="ghost" size="sm" onClick={()=>{setManaging(false);onInspect(row)}}>View details</Button>
+       {(aws || (transferred && row.status!=='running'))&&<Button variant={row.status==='running'?'outline':'default'} size="sm" disabled={!!active} onClick={()=>void updateJob(row,aws)}>{active===row.job_id?'Sending...':row.status==='running'?'Interrupt':aws?'Resume':'Resume on dashboard'}</Button>}
+      </div>
+     </article>
+    })}
+   </div>{feedback&&<p role="status" className="break-words">{feedback}</p>}
+  </SheetContent></Sheet>
+  <Sheet open={open} onOpenChange={value=>{if(!busy)setOpen(value)}}>
+  <SheetContent finalFocus={arrow} className="notification-panel manual-job-popup">
+   <header><SheetTitle>Create manual job</SheetTitle>
+   <SheetDescription>Run the selected window on the manual AWS worker.</SheetDescription></header>
+   <form className="manual-demo-form" onSubmit={async event=>{
+    event.preventDefault();
+    if(!from||!until||busy||submitted||until<=from)return;
+     const payload={location_id:location==='HK'?1:3,from_time:from+':00+08:00',until_time:until+':00+08:00',limit:Number(limit)};
+     const key=JSON.stringify(payload);
+     if(request.current.key!==key)request.current={key,id:crypto.randomUUID()};
+     setBusy(true);setMessage('');
+     try{
+      const response=await fetch('/api/monitoring/manual-jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,request_id:request.current.id})});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||'Start request failed.');
+      setMessage(result.status+' · '+result.job_id);setSubmitted(true);request.current={key:'',id:''};
+     }catch(error){setMessage(error instanceof Error?error.message:'Could not confirm the start request.')}
+     finally{setBusy(false)}
+   }}>
+    <fieldset disabled={busy||submitted} className="manual-job-location"><legend>Location</legend>
+     {[['HK','Hong Kong'],['MY','Malaysia']].map(([key,name])=><label key={key}>
+      <input type="radio" name="manual-job-location" checked={location===key} onChange={()=>setLocation(key)}/>
+      <Image src={key==='HK'?'/brand/hong-kong.svg':'/brand/malaysia.svg'} alt="" width={20} height={14}/>
+      <span>{name}</span>
+     </label>)}
+    </fieldset>
+    <fieldset disabled={busy||submitted} className="manual-job-window"><legend>Post window (UTC+8, end excluded)</legend>
+     {(['From','Until'] as const).map(label=><div className="manual-job-date-row" key={label}>
+      <label htmlFor={'demo-date-'+label}>{label}</label>
+      <ManualDatePicker label={label} value={label==='From'?fromDate:untilDate} min={label==='Until'?fromDate:''} onChange={label==='From'?setFromDate:setUntilDate}/>
+      <ManualHourPicker label={label} value={label==='From'?fromHour:untilHour} onChange={label==='From'?setFromHour:setUntilHour}/>
+     </div>)}
+    </fieldset>
+    {from&&until&&until<=from&&<p role="alert">The ending hour must follow the starting hour.</p>}
+    <label>Post limit (0 for all)<input type="number" min="0" step="1" required disabled={busy||submitted} value={limit} onChange={e=>setLimit(e.target.value)}/></label>
+    {message&&<p role="status">{message}</p>}
+    <Button type="submit" disabled={busy||submitted||!from||!until||until<=from}>{busy?'Starting…':submitted?'Submitted':'Create manual job'}</Button>
+   </form>
+
+  </SheetContent>
+ </Sheet></>;
+}
+

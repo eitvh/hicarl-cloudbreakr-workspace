@@ -1,0 +1,59 @@
+import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
+import { awsCredentialsProvider } from "@vercel/functions/oidc";
+import { NextRequest, NextResponse } from "next/server";
+import { SESSION_COOKIE, validSession } from "@/lib/auth";
+
+import { collections } from "@/features/monitoring/server/dashboard";
+
+export async function GET(request:NextRequest) {
+  if (!validSession(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.json({error:"Sign in again."},{status:401});
+  try {
+    const {state}=await collections("manual");
+    const transferred=await state.find({record_type:"source_job",pc_attempt:{$exists:true}},
+      {projection:{_id:1,pc_attempt:1},maxTimeMS:8000}).toArray();
+    return NextResponse.json(Object.fromEntries(transferred.map(job=>[job._id,job.pc_attempt])),{headers:{"Cache-Control":"private, no-store"}});
+  } catch {
+    return NextResponse.json({error:"Could not check worker ownership."},{status:503});
+  }
+}
+
+export const maxDuration = 60;
+const roleArn = process.env.AWS_ROLE_ARN;
+
+const client = new LambdaClient({
+  region: "ap-southeast-1",
+  credentials: roleArn ? awsCredentialsProvider({ roleArn }) : undefined,
+});
+const fail = (error:string,status:number) => NextResponse.json({error},{status});
+const timestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\+08:00$/;
+
+export async function POST(request:NextRequest) {
+  if (!validSession(request.cookies.get(SESSION_COOKIE)?.value)) return fail("Sign in again.",401);
+  if (request.headers.get("origin") !== request.nextUrl.origin) return fail("Invalid request origin.",403);
+  const body = await request.json().catch(()=>null);
+  const control = body?.action === "stop" || body?.action === "retry" || body?.action === "resume_from_pc";
+  if (control && (typeof body.job_id !== "string" || !/^manual-(HK|MY)-(?:aws|\d{8}T\d{6})-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(body.job_id) ||
+      !Number.isSafeInteger(body.attempt_no) || body.attempt_no < 1)) return fail("Invalid manual job attempt.",400);
+  if (!control && (!body || ![1,3].includes(body.location_id) || !Number.isSafeInteger(body.limit) || body.limit < 0 ||
+      typeof body.request_id !== "string" || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(body.request_id) ||
+      ![body.from_time,body.until_time].every(v=>typeof v==="string" && timestamp.test(v) && Number.isFinite(Date.parse(v))) ||
+      Date.parse(body.from_time)>=Date.parse(body.until_time))) return fail("Check the region, post limit and time window.",400);
+  const {request_id,location_id,limit,from_time,until_time}=body;
+  try {
+    const result=await client.send(new InvokeCommand({
+      FunctionName:"ig-post-manual-lambda",InvocationType:"RequestResponse",
+      Payload:Buffer.from(JSON.stringify(control ? {action:body.action,job_id:body.job_id,attempt_no:body.attempt_no} : {action:"start",request_id,location_id,limit,from_time,until_time}))
+    }));
+    if(result.FunctionError || !result.Payload) return fail("The dashboard worker could not complete the request. Check the manual worker logs and regional lock.",502);
+    const job=JSON.parse(Buffer.from(result.Payload).toString("utf8"));
+    if(typeof job.job_id!=="string") return fail("Unexpected worker response.",502);
+    return NextResponse.json({job_id:job.job_id,status:job.status});
+  } catch (error) {
+    if (error instanceof Error && error.name === "CredentialsProviderError") {
+      return fail(process.env.NODE_ENV === "development"
+        ? "This local dashboard has no usable worker credentials. Open the production dashboard to resume the job."
+        : "The dashboard could not authenticate to the manual worker. Check the deployment credentials.",503);
+    }
+    return fail("Could not confirm the request. Check dashboard worker access, then retry with the same settings.",502);
+  }
+}
