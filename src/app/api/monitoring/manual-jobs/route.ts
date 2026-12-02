@@ -45,6 +45,12 @@ export async function POST(request:NextRequest) {
       typeof body.request_id !== "string" || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(body.request_id) ||
       ![body.from_time,body.until_time].every(v=>typeof v==="string" && timestamp.test(v) && Number.isFinite(Date.parse(v))) ||
       Date.parse(body.from_time)>=Date.parse(body.until_time))) return fail("Check the region, post limit and time window.",400);
+  if (!control) {
+    const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+    if ([body.from_time, body.until_time].some(value => value.slice(0, 10) > today)) {
+      return fail("Choose today or an earlier post date (UTC+8).", 400);
+    }
+  }
   const {request_id,location_id,limit,from_time,until_time}=body;
   try {
     const result=await client.send(new InvokeCommand({
@@ -57,9 +63,9 @@ export async function POST(request:NextRequest) {
     return NextResponse.json({job_id:job.job_id,status:job.status});
   } catch (error) {
     if (error instanceof Error && error.name === "CredentialsProviderError") {
-      return fail(process.env.NODE_ENV === "development"
-        ? "This local dashboard has no usable worker credentials. Open the production dashboard to resume the job."
-        : "The dashboard could not authenticate to the manual worker. Check the deployment credentials.",503);
+      return NextResponse.json({outcome:"rejected",error:process.env.NODE_ENV === "development"
+        ? "This local dashboard has no usable worker credentials. Open the production dashboard to send this request."
+        : "The dashboard could not authenticate to the manual worker. Check the deployment credentials."},{status:503});
     }
     return fail("Could not confirm the request. Check dashboard worker access, then retry with the same settings.",502);
   }

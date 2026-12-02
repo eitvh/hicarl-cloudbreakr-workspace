@@ -883,3 +883,37 @@ html:not(.dark) .workspace-flyout .module-symbol[data-module="0"] svg{filter:non
 .manual-interrupt-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 @media(prefers-reduced-motion:no-preference){[data-slot=dialog-content].manual-interrupt-dialog{animation-duration:180ms;animation-timing-function:cubic-bezier(.22,1,.36,1)}}
 @media(prefers-reduced-motion:reduce){[data-slot=dialog-content].manual-interrupt-dialog{animation:none!important}}
+
+.managed-job-card[data-created] {
+  border-color: color-mix(in srgb, #559fff 70%, var(--border));
+  background: color-mix(in srgb, #559fff 9%, var(--card));
+  box-shadow: inset 3px 0 #559fff;
+}
+
+.managed-job-card[data-completed] .capitalize { color: #56be86; font-weight: 600; }
+.managed-job-card[data-leaving] { animation: manual-job-finished 350ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes manual-job-finished { to { opacity: 0; transform: translateY(-4px) scale(.985); } }
+@media (prefers-reduced-motion: reduce) {
+  .managed-job-card[data-leaving] { animation: none; }
+}
+
+.manual-create-result {
+  --result-accent: #da625f;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--result-accent) 40%, var(--border));
+  background: color-mix(in srgb, var(--result-accent) 9%, var(--card));
+}
+.manual-create-result[data-outcome=success] { --result-accent: #4bb981; }
+.manual-create-result[data-outcome=unknown] { --result-accent: #d49a48; }
+.manual-create-result > svg { flex: none; color: var(--result-accent); }
+.manual-create-result strong { display: block; font-weight: 650; }
+.manual-create-result p { margin: 4px 0 0; color: var(--muted-foreground); }
+.manual-create-result button { margin-top: 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .manual-create-result { animation: manual-result-in 280ms cubic-bezier(.22,1,.36,1) both; }
+  @keyframes manual-result-in { from { opacity: 0; transform: translateY(5px) scale(.99); } }
+}

@@ -11,6 +11,10 @@ export async function GET(request:Request){
  const [rows]=await pool.query<RowDataPacket[]>({sql:'SELECT * FROM '+mysql.escapeId(database)+'.'+mysql.escapeId(table)+' ORDER BY started_at DESC, attempt_no DESC LIMIT 1000',timeout:15000});
  const params=new URL(request.url).searchParams;
  const source=params.get('source'),region=params.get('region');
+ if(rows.length===1000 && params.get('view')==='comparison'){
+  const [history]=await pool.query<RowDataPacket[]>({sql:'SELECT * FROM '+mysql.escapeId(database)+'.'+mysql.escapeId(table)+' ORDER BY started_at DESC, attempt_no DESC',timeout:15000});
+  return NextResponse.json({rows:history,updatedAt:new Date().toISOString(),limited:false},{headers:{'Cache-Control':'private, no-store'}});
+ }
  if(rows.length===1000 && source && region && ['lambda','manual'].includes(source) && ['HK','MY','SG'].includes(region)){
   const [history]=await pool.query<RowDataPacket[]>({sql:'SELECT * FROM '+mysql.escapeId(database)+'.'+mysql.escapeId(table)+' WHERE approach=? AND region_key=? ORDER BY started_at DESC, attempt_no DESC',timeout:15000},[source,region]);
   // The latest action can belong to an attempt that started before the 1,000-row window.
