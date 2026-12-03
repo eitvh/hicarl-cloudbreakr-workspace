@@ -12,6 +12,10 @@ type Run = Record<string,string|number|null>;
 export function ManualJobForm({region,rows,refresh,onInspect}:{region:string;rows:Run[];refresh:()=>Promise<void>;onInspect:(run:Run)=>void}){
  const [managing,setManaging]=useState(false);
  const [active,setActive]=useState('');
+ const [stopping,setStopping]=useState<Record<string,boolean>>({});
+ useEffect(()=>{
+  try{setStopping(JSON.parse(sessionStorage.getItem('manual-stop-requests')||'{}')||{})}catch{}
+ },[]);
  const [created,setCreated]=useState<Run|null>(null);
  const [createError,setCreateError]=useState('');
  const [unconfirmed,setUnconfirmed]=useState(false);
@@ -113,6 +117,12 @@ export function ManualJobForm({region,rows,refresh,onInspect}:{region:string;row
     body:JSON.stringify({action:running?'stop':aws?'retry':'resume_from_pc',job_id:row.job_id,attempt_no:Number(row.attempt_no)})});
    const result=await response.json();
    if(!response.ok)throw new Error(result.error||'Request failed.');
+   if(running){
+    const key=JSON.stringify([String(row.job_id),Number(row.attempt_no)]);
+    const next={...stopping,[key]:true};
+    setStopping(next);
+    try{sessionStorage.setItem('manual-stop-requests',JSON.stringify(next))}catch{}
+   }
    await refresh();
   }catch(error){setFeedback(error instanceof Error?error.message:'Request failed.')}
   finally{setActive('')}
@@ -155,6 +165,7 @@ export function ManualJobForm({region,rows,refresh,onInspect}:{region:string;row
     {displayed.length===0&&<p className="text-sm text-muted-foreground">No running or stopped manual jobs.</p>}
     {displayed.map(row=>{
      const id=String(row.job_id);
+     const isStopping=row.status==='running' && stopping[JSON.stringify([id,Number(row.attempt_no)])];
      const aws=/^manual-(HK|MY)-aws-/.test(id) || (transferred?.[id]!==undefined && Number(row.attempt_no)>transferred[id]);
      return <article key={String(row.job_id)} className="managed-job-card" data-created={created?.job_id===id||undefined}
       data-completed={row.status==='completed'||undefined}
@@ -163,13 +174,13 @@ export function ManualJobForm({region,rows,refresh,onInspect}:{region:string;row
        {(row.region_key==='HK'||row.region_key==='MY')&&<Image src={row.region_key==='HK'?'/brand/hong-kong.svg':'/brand/malaysia.svg'} alt="" width={24} height={17}/>}
        <div className="min-w-0">
         <h3 className="text-sm font-semibold">{row.region_key==='HK'?'Hong Kong':row.region_key==='MY'?'Malaysia':row.region_key}</h3>
-        <p className="text-sm text-muted-foreground">{row.attempt_no ? 'Attempt '+row.attempt_no+' · ' : ''} <span className="capitalize">{row.status}</span> &middot; {aws?'Dashboard worker':transferred?'Local PC':ownershipError?'Worker ownership unavailable':'Checking worker...'}</p>
+        <p className="text-sm text-muted-foreground">{row.attempt_no ? 'Attempt '+row.attempt_no+' · ' : ''} <span className="capitalize">{isStopping?'Stopping':row.status}</span> &middot; {aws?'Dashboard worker':transferred?'Local PC':ownershipError?'Worker ownership unavailable':'Checking worker...'}</p>
         <code className="managed-job-id" title={id}>{id}</code>
        </div>
       </div>
       {(row!==created)&&<div className="managed-job-actions">
        <Button variant="ghost" size="sm" onClick={()=>{setManaging(false);onInspect(row)}}>View details</Button>
-       {row.status==='running'?aws&&<Dialog key={id+'-'+row.attempt_no}>
+       {isStopping?<Button variant="outline" size="sm" disabled>Stopping...</Button>:row.status==='running'?aws&&<Dialog key={id+'-'+row.attempt_no}>
         <DialogTrigger render={<Button variant="outline" size="sm" disabled={!!active}/>}>{active===id?'Sending...':'Interrupt'}</DialogTrigger>
         <DialogContent className="manual-interrupt-dialog" showCloseButton={false}>
          <span className="manual-interrupt-icon" aria-hidden="true"><Pause size={19}/></span>
