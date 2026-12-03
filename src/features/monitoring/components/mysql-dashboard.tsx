@@ -68,7 +68,47 @@ export function MysqlDashboard({telegramGroupUrl}:{telegramGroupUrl:string}){
  const interval=liveOpen && live ? 60_000 : liveRuns.some(run=>run.approach==='lambda')?60_000:300_000;
  const savedAt=liveOpen && live ? timestamp(live.updated_at) : NaN;
  const [refreshSeconds,setRefreshSeconds]=useState(0);
+ const clockJob=liveOpen && live?.approach==='manual'?String(live.job_id):'';
+ const clockAttempt=clockJob?Number(live?.attempt_no):0;
+ const clockKey=JSON.stringify([clockJob,clockAttempt]);
+ const [workerClock,setWorkerClock]=useState<{key:string;deadline:number|null;error:boolean}|null>(null);
+ const [workerNow,setWorkerNow]=useState(0);
  useEffect(()=>{
+  if(!clockJob)return;
+  const controller=new AbortController();
+  let timer:ReturnType<typeof setTimeout>;
+  async function sync(refreshSummary:boolean){
+   if(refreshSummary)void refresh();
+   let delay=60000;
+   try{
+    const params=new URLSearchParams({clockJob,attempt:String(clockAttempt)});
+    const response=await fetch('/api/monitoring/manual-jobs?'+params,{cache:'no-store',signal:controller.signal});
+    if(!response.ok)throw Error();
+    const clock=await response.json();
+    if(controller.signal.aborted)return;
+    const remaining=clock.summary_due===null?null:Math.max(0,Date.parse(clock.summary_due)-Date.parse(clock.observed_at));
+    const now=performance.now();
+    setWorkerNow(now);
+    setWorkerClock({key:clockKey,deadline:remaining===null?null:now+remaining,error:false});
+    if(remaining!==null)delay=Math.max(5000,remaining);
+   }catch{
+    if(controller.signal.aborted)return;
+    setWorkerClock({key:clockKey,deadline:null,error:true});
+   }
+   if(!controller.signal.aborted)timer=setTimeout(()=>void sync(true),delay);
+  }
+  void sync(false);
+  const tick=setInterval(()=>setWorkerNow(performance.now()),1000);
+  return ()=>{controller.abort();clearTimeout(timer);clearInterval(tick)};
+ },[clockJob,clockAttempt,clockKey,refresh]);
+ const schedule=workerClock?.key===clockKey?workerClock:null;
+ const workerSeconds=Math.max(0,Math.ceil(((schedule?.deadline??0)-workerNow)/1000));
+ const clockLabel=!schedule?'Checking worker schedule...':schedule.error?'Worker schedule unavailable':
+  schedule.deadline===null?'No worker update scheduled':workerSeconds===0?'Worker update due':
+  'Next worker update in '+Math.floor(workerSeconds/60)+':'+String(workerSeconds%60).padStart(2,'0');
+
+ useEffect(()=>{
+  if(clockJob)return;
   const anchor=Number.isFinite(savedAt)?savedAt:0;
   const nextCheck=(now:number)=>anchor+(Math.max(0,Math.floor((now-anchor)/interval))+1)*interval;
   let deadline=nextCheck(Date.now());
@@ -85,7 +125,7 @@ export function MysqlDashboard({telegramGroupUrl}:{telegramGroupUrl:string}){
   const onVisible=()=>{if(document.visibilityState==='visible')tick()};
   document.addEventListener('visibilitychange',onVisible);
   return()=>{clearInterval(ticker);document.removeEventListener('visibilitychange',onVisible)};
- },[refresh,interval,savedAt]);
+ },[refresh,interval,savedAt,clockJob]);
  function reset(){setHasSelection(false);setStartDate('all');setDraftStartDate('');setJob('');setDraftJob('');setAttempt('all');setDraftAttempt('');setPage(1)}
  const stages=[{label:'Fetch posts',Icon:Database,key:'posts_synced',details:[['Attempts',visible.length]]},{label:'Embeddings',Icon:Layers,key:'embeddings_completed',details:[['Skipped',sum('embeddings_skipped')],['Failed',sum('embeddings_failed')],['Reused',sum('embeddings_reused')]]},{label:'Extraction',Icon:ScanText,key:'extractions_completed',details:[['Attempted',sum('extractions_attempted')],['Failed',sum('extractions_failed')]]},{label:'Published',Icon:Send,key:'posts_published',details:[]}];
  const hasExtraction=all.some(r=>num(r,'extractions_attempted')||num(r,'extraction_api_calls'));const pages=Math.max(1,Math.ceil(visible.length/4));const shownPage=Math.min(page,pages);
@@ -122,7 +162,7 @@ export function MysqlDashboard({telegramGroupUrl}:{telegramGroupUrl:string}){
  const ambiguous=liveRuns.some(other=>other.job_id!==r.job_id&&other.approach===r.approach&&other.region_key===r.region_key&&other.attempt_no===r.attempt_no);
  return {value:runKey(r),label:`${pipeline} ${country?.label??r.region_key} Attempt ${r.attempt_no}`,description:ambiguous?'#'+String(r.job_id).slice(-8):undefined,
   content:<span className="live-attempt-option"><span>{pipeline}</span>{country?<Image src={country.icon} alt={country.label} title={country.label} width={20} height={14}/>:<span>{r.region_key}</span>}<span>Attempt {r.attempt_no}</span></span>};
- })}/></label>}{live?<>{!live.fetch_started_at&&!live.fetch_finished_at&&!num(live,'posts_synced')&&<p className="live-progress-note" role="status">No fetch activity recorded yet for this attempt.</p>}<div className="live-stage-list">{[['Fetch posts','fetch','posts_synced'],['Embeddings','embedding','embeddings_completed'],['Extraction','extraction','extractions_completed']].map(([label,k,count],index)=>{const state=live[k+'_finished_at']?'finished':live[k+'_started_at']?'running':num(live,count)>0?'reported':'idle';return <section key={k} data-stage-state={state}><span className="live-stage-number">{state==='finished'?<Check size={16}/>:String(index+1).padStart(2,'0')}</span><div className="live-stage-label"><h3>{label}</h3><span>{state==='finished'?'Finished':state==='running'?'In progress':state==='reported'?'Progress recorded':'No activity recorded'}</span></div><div className="live-stage-count"><strong>{fmt(num(live,count))}</strong><span>{k==='fetch'?'posts fetched':'completed'}</span></div></section>})}</div><div className="live-totals-strip">{[['Published',fmt(num(live,'posts_published'))],['Skipped',fmt(num(live,'embeddings_skipped'))],['Failed',fmt(num(live,'embeddings_failed')+num(live,'extractions_failed'))],['AI estimate',usd(num(live,'embedding_estimated_cost_usd')+num(live,'extraction_estimated_cost_usd'))]].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div><div className="live-updated-row"><span>Attempt {live.attempt_no}</span><div><small>Updated</small><time>{date(live.updated_at)}</time></div></div></>:<div className="live-idle-state"><Check size={22}/><strong>No active run</strong><span>All recorded attempts have stopped or finished.</span></div>}</div><footer className="live-refined-footer"><span className="live-refresh-line"><RefreshCw size={12} className={busy?'animate-spin':''}/>{busy?'Updating...':'Next check in '+Math.floor(refreshSeconds/60)+':'+String(refreshSeconds%60).padStart(2,'0')}</span><span>{zoneLabel.offset}</span></footer></DialogContent></Dialog>
+ })}/></label>}{live?<>{!live.fetch_started_at&&!live.fetch_finished_at&&!num(live,'posts_synced')&&<p className="live-progress-note" role="status">No fetch activity recorded yet for this attempt.</p>}<div className="live-stage-list">{[['Fetch posts','fetch','posts_synced'],['Embeddings','embedding','embeddings_completed'],['Extraction','extraction','extractions_completed']].map(([label,k,count],index)=>{const state=live[k+'_finished_at']?'finished':live[k+'_started_at']?'running':num(live,count)>0?'reported':'idle';return <section key={k} data-stage-state={state}><span className="live-stage-number">{state==='finished'?<Check size={16}/>:String(index+1).padStart(2,'0')}</span><div className="live-stage-label"><h3>{label}</h3><span>{state==='finished'?'Finished':state==='running'?'In progress':state==='reported'?'Progress recorded':'No activity recorded'}</span></div><div className="live-stage-count"><strong>{fmt(num(live,count))}</strong><span>{k==='fetch'?'posts fetched':'completed'}</span></div></section>})}</div><div className="live-totals-strip">{[['Published',fmt(num(live,'posts_published'))],['Skipped',fmt(num(live,'embeddings_skipped'))],['Failed',fmt(num(live,'embeddings_failed')+num(live,'extractions_failed'))],['AI estimate',usd(num(live,'embedding_estimated_cost_usd')+num(live,'extraction_estimated_cost_usd'))]].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div><div className="live-updated-row"><span>Attempt {live.attempt_no}</span><div><small>Updated</small><time>{date(live.updated_at)}</time></div></div></>:<div className="live-idle-state"><Check size={22}/><strong>No active run</strong><span>All recorded attempts have stopped or finished.</span></div>}</div><footer className="live-refined-footer"><span className="live-refresh-line"><RefreshCw size={12} className={busy?'animate-spin':''}/>{clockJob?clockLabel:busy?'Updating...':'Next check in '+Math.floor(refreshSeconds/60)+':'+String(refreshSeconds%60).padStart(2,'0')}</span><span>{zoneLabel.offset}</span></footer></DialogContent></Dialog>
 
  <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}><SheetContent side="bottom" className="monitor-settings-sheet editorial-time-settings">
  <div className="editorial-time-header"><SheetTitle>Date &amp; time</SheetTitle><SheetDescription>Choose how times appear.</SheetDescription></div>

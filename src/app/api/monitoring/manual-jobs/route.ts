@@ -7,6 +7,26 @@ import { SESSION_COOKIE, validSession } from "@/lib/auth";
 
 export async function GET(request:NextRequest) {
   if (!validSession(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.json({error:"Sign in again."},{status:401});
+  const params=request.nextUrl.searchParams;
+  if(params.has("clockJob")){
+    const job=params.get("clockJob")??"";
+    const attempt=Number(params.get("attempt"));
+    if(!/^manual-(HK|MY)-(aws|[0-9]{8}T[0-9]{6})-[0-9a-f-]{36}$/.test(job) || !Number.isSafeInteger(attempt) || attempt<1)
+      return NextResponse.json({error:"Invalid manual attempt."},{status:400});
+    try{
+      const result=await client.send(new InvokeCommand({
+        FunctionName:"ig-post-manual-lambda", InvocationType:"RequestResponse",
+        Payload:Buffer.from(JSON.stringify({action:"summary_clock",job_id:job,attempt_no:attempt}))
+      }));
+      if(result.FunctionError || !result.Payload)throw Error();
+      const clock=JSON.parse(Buffer.from(result.Payload).toString("utf8"));
+      if(!Number.isFinite(Date.parse(clock.observed_at)) ||
+         (clock.summary_due!==null && !Number.isFinite(Date.parse(clock.summary_due))))throw Error();
+      return NextResponse.json(clock,{headers:{"Cache-Control":"private, no-store"}});
+    }catch{
+      return NextResponse.json({error:"Worker schedule unavailable."},{status:503});
+    }
+  }
   try {
     const result = await client.send(new InvokeCommand({
       FunctionName: "ig-post-manual-lambda",
