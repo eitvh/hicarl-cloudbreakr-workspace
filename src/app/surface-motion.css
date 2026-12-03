@@ -41,7 +41,7 @@ html .editorial-time-card{background:var(--card);border-color:var(--surface-edge
 .timezone-earth{font-size:19px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
 .editorial-time-snapshot{align-items:center;gap:5px 12px}.editorial-time-snapshot>span:first-child{font-size:10px;letter-spacing:.02em}.editorial-time-snapshot strong{font-size:13px;font-variant-numeric:tabular-nums}.editorial-time-snapshot .editorial-offset{border:1px solid var(--border);border-radius:7px;background:var(--muted);padding:5px 7px;font-size:10px;color:var(--foreground)}
 /* On compact viewports the page owns vertical scrolling, not each tab. */
-@media(max-width:1100px){
+@media(max-width:1200px),(max-height:650px){
  .work-content .dash-shell:has(.mysql-monitor){height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scroll-padding-top:190px}
  .work-content .dash-workspace.mysql-monitor{height:auto;min-height:100%;overflow:visible;padding:14px clamp(14px,3vw,30px) 20px;gap:16px}
  .mysql-monitor .pipeline-header{position:sticky!important;top:12px;z-index:20;flex-shrink:0;margin-bottom:2px!important}

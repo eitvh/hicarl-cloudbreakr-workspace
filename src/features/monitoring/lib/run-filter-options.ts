@@ -5,6 +5,17 @@ const live = (run: Run) => run.status === 'running' && !run.finished_at;
 const selectJobFirst = {value: '', label: 'Select a job first', disabled: true};
 export const approachOptions = [{value: 'lambda', label: 'Lambda'}, {value: 'manual', label: 'Manual'}];
 
+function sourceWindowLabel(run: Run, zone: string) {
+  const dates = displayTime(run.source_date_from, zone) + ' - ' + displayTime(run.source_date_until, zone);
+  if (run.approach !== 'manual') return dates;
+  const from = run.source_from_epoch;
+  const until = run.source_until_epoch;
+  if (typeof from !== 'number' || typeof until !== 'number' || !Number.isFinite(from) ||
+      !Number.isFinite(until) || until <= from) return dates + ' (covered dates)';
+  const localTime = (epoch: number) => displayTime(new Date(epoch * 1000).toISOString(), 'Asia/Kuala_Lumpur');
+  return localTime(from) + ' to ' + localTime(until) + ' (UTC+8, end excluded)';
+}
+
 export function jobOptions(runs: Run[], zone: string, busy: boolean) {
   const jobs = new Map<string, {value: string; label: string; description: string; live: boolean}>();
   for (const run of runs) {
@@ -15,7 +26,7 @@ export function jobOptions(runs: Run[], zone: string, busy: boolean) {
       existing.live ||= live(run);
     } else {
       jobs.set(id, {value: id, description: id, live: live(run),
-        label: displayTime(run.source_date_from, zone) + ' - ' + displayTime(run.source_date_until, zone)});
+        label: sourceWindowLabel(run, zone)});
     }
   }
   return [{value: '', label: busy ? 'Loading jobs...' : 'Select job', disabled: true}, ...jobs.values()];

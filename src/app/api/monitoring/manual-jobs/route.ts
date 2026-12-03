@@ -8,6 +8,20 @@ import { SESSION_COOKIE, validSession } from "@/lib/auth";
 export async function GET(request:NextRequest) {
   if (!validSession(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.json({error:"Sign in again."},{status:401});
   const params=request.nextUrl.searchParams;
+  if (params.has("sourceWindows")) {
+    try {
+      const result = await client.send(new InvokeCommand({
+        FunctionName: "ig-post-manual-lambda",
+        Payload: Buffer.from(JSON.stringify({action: "source_windows"})),
+      }));
+      if (result.FunctionError || !result.Payload) throw Error();
+      const {windows} = JSON.parse(Buffer.from(result.Payload).toString("utf8"));
+      if (!windows || typeof windows !== "object" || Array.isArray(windows)) throw Error();
+      return NextResponse.json(windows, {headers: {"Cache-Control": "private, no-store"}});
+    } catch {
+      return NextResponse.json({error: "Exact source windows unavailable."}, {status: 503});
+    }
+  }
   if(params.has("clockJob")){
     const job=params.get("clockJob")??"";
     const attempt=Number(params.get("attempt"));

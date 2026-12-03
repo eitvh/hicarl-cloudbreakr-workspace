@@ -49,7 +49,7 @@ function comparisonCells({runs, busy, countries, zone, index, selection, enabled
   const jobs = jobOptions(sourceRuns, zone, busy);
   const country = countries.find(option => option.value === region);
   const firstRun = jobRuns[0];
-  const jobWindow = firstRun && firstRun.source_date_from === firstRun.source_date_until
+  const jobWindow = firstRun && firstRun.approach !== 'manual' && firstRun.source_date_from === firstRun.source_date_until
     ? displayTime(firstRun.source_date_from, zone)
     : jobs.find(option => option.value === job)?.label ?? job;
   const filters = {
