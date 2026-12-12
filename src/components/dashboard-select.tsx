@@ -1,11 +1,13 @@
 ﻿"use client";
 
+import type { ReactNode } from "react";
 import Image from "next/image";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 
 type Option = {
   value: string;
   label: string;
+  content?: ReactNode;
   description?: string;
   icon?: string;
   disabled?: boolean;
@@ -37,8 +39,10 @@ export function DashboardSelect({ value, onChange, options, label, runFilter = f
       <SelectTrigger className="w-full" aria-label={label}>
         <SelectValue>
           <span key={value} className="select-selection-motion country-label">
-            {selected?.icon && <Image src={selected.icon} alt="" width={20} height={14} />}
-            <span>{selected?.label || value}</span>
+            {selected?.content ?? <>
+              {selected?.icon && <Image src={selected.icon} alt="" width={20} height={14} />}
+              <span>{selected?.label || value}</span>
+            </>}
             {selected?.live && <LivePill />}
           </span>
         </SelectValue>
@@ -49,8 +53,10 @@ export function DashboardSelect({ value, onChange, options, label, runFilter = f
           <SelectItem key={item.value} value={item.value} disabled={item.disabled}>
             <span className="select-option">
               <span className="country-label">
-                {item.icon && <Image src={item.icon} alt="" width={20} height={14} />}
-                <span title={item.label}>{item.label}</span>{item.live && <LivePill />}
+                {item.content ?? <>
+                  {item.icon && <Image src={item.icon} alt="" width={20} height={14} />}
+                  <span title={item.label}>{item.label}</span>
+                </>}{item.live && <LivePill />}
               </span>
               {item.description && <small title={item.description}>{item.description}</small>}
             </span>

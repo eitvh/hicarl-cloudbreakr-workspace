@@ -1,0 +1,139 @@
+.panel[data-slot="dialog-content"] {
+  width: min(28rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: 1.35rem;
+  gap: 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--popover) 93%, transparent);
+  backdrop-filter: blur(24px) saturate(135%);
+  box-shadow: 0 20px 72px rgb(0 0 0 / 24%);
+  transition: opacity 160ms ease, scale 220ms cubic-bezier(.2,.85,.25,1);
+  animation: none;
+}
+.panel[data-starting-style],
+.panel[data-ending-style] {
+  opacity: 0;
+  scale: .97;
+}
+.title {
+  margin: 0;
+  padding-right: 2rem;
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+.group {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding-inline: .75rem;
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(5rem, 1fr) minmax(0, 2.4fr);
+  align-items: center;
+  gap: .55rem;
+  padding-block: .55rem;
+}
+.row + .row { border-top: 1px solid var(--border); }
+.row button { min-width: 0; }
+@media (max-width: 390px) {
+  .row { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel[data-slot="dialog-content"] { transition: none; }
+}
+
+.toolbar, .option { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.toolbar { flex-wrap: wrap; }
+.option { cursor: pointer; padding: .8rem .2rem; }
+.option + .option { border-top: 1px solid var(--border); }
+.option { width: 100%; position: relative; }
+.option:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: 8px; }
+.checkBox {
+  display: grid; place-items: center; width: 20px; height: 20px;
+  border: 1px solid color-mix(in srgb, var(--foreground) 32%, transparent);
+  border-radius: 6px; color: white;
+}
+.option[data-checked] .checkBox { background: #0071e3; border-color: #0071e3; }
+@media (prefers-reduced-motion: no-preference) {
+  .checkBox { transition: background-color 160ms ease, border-color 160ms ease; }
+  .checkBox svg { animation: checkIn 220ms cubic-bezier(.2,.9,.3,1.15); }
+  .comparison tbody tr[data-extra] { animation: metricIn 360ms cubic-bezier(.22,1,.36,1) both; }
+  @keyframes checkIn { from { opacity: .2; transform: scale(.6); } }
+  @keyframes metricIn {
+    from { opacity: 0; transform: translateY(-6px); background-color: color-mix(in srgb,#398aff 18%,transparent); }
+    to { opacity: 1; transform: translateY(0); background-color: transparent; }
+  }
+}
+.comparison [data-slot="table-container"] {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+}
+.comparison table { font-variant-numeric: tabular-nums; }
+.comparison thead { background: color-mix(in srgb, var(--foreground) 5%, var(--card)); }
+.comparison td, .comparison th { padding: .7rem .9rem; }
+.comparison thead th { font-size: .78rem; color: var(--muted-foreground); }
+.comparison [data-total] > * {
+  background: color-mix(in srgb, #398aff 8%, var(--card));
+  font-weight: 650;
+}
+.comparison td button {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--foreground) 3%, var(--card));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .comparison td button, .panel [data-slot="select-trigger"] {
+    transition: transform 180ms ease-out, background-color 180ms ease-out;
+  }
+  .comparison td button:hover { background: color-mix(in srgb, var(--foreground) 8%, var(--card)); }
+  .comparison td button:active, .panel [data-slot="select-trigger"]:active { transform: scale(.98); }
+  .panel [data-slot="select-value"], .comparison tbody tr { animation: comparisonReveal 200ms ease-out both; }
+  @keyframes comparisonReveal { from { opacity: .25; } to { opacity: 1; } }
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.columnActions { display: flex; flex-wrap: wrap; gap: .5rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .columnActions button[data-pressed] { animation: columnPress 200ms ease-out; }
+  .comparison table[data-column-motion="add"] tr > :last-child {
+    animation: columnEnter 260ms cubic-bezier(.22,1,.36,1) both;
+  }
+  .comparison table[data-column-motion="remove"] tr > :last-child {
+    pointer-events: none;
+    animation: columnExit 200ms ease-in both;
+  }
+  @keyframes columnPress { 35% { scale: .95; } }
+  @keyframes columnEnter { from { opacity: 0; transform: translateX(10px); } }
+  @keyframes columnExit { to { opacity: 0; transform: translateX(8px); } }
+}
+
+/* Give the table the remaining panel height while keeping its controls in view. */
+.comparison.comparison {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+.comparison > * { flex-shrink: 0; }
+.comparison > [data-slot="table-container"] {
+  flex: 0 1 auto;
+  min-height: 8rem;
+  max-height: 65dvh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.comparison thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
