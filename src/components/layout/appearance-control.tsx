@@ -1,11 +1,18 @@
-"use client";
+﻿"use client";
 import {useEffect,useState} from 'react';
 import {flushSync} from 'react-dom';
 import {Sun,Moon} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 export function AppearanceControl({compact=false}:{compact?:boolean}){
  const [dark,setDark]=useState(true);
- useEffect(()=>{const id=requestAnimationFrame(()=>setDark(document.documentElement.classList.contains('dark')));return()=>cancelAnimationFrame(id);},[]);
+ useEffect(()=>{
+   const root = document.documentElement;
+   const sync = () => setDark(root.classList.contains("dark"));
+   const observer = new MutationObserver(sync);
+   observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+   const id = requestAnimationFrame(sync);
+   return () => { cancelAnimationFrame(id); observer.disconnect(); };
+ },[]);
   function theme(event:React.MouseEvent<HTMLButtonElement>, desired?:boolean) {
     const root=document.documentElement;
     if(root.classList.contains('theme-reveal')||root.classList.contains('theme-fade'))return;

@@ -1,13 +1,17 @@
-import {Suspense} from "react";
+﻿import {Suspense} from "react";
 import {SessionWorkspace} from "@/components/layout/session-workspace";
 import type { Metadata } from "next";
+import "@fontsource-variable/dm-sans/index.css";
+import "@fontsource-variable/space-grotesk/index.css";
 import "./globals.css";
 import "./workspace.css";
 import {WorkspaceShell} from "@/components/layout/workspace-shell";
 import "./dashboard.css";
 import "./surface-motion.css";
+import "./workspace-theme.css";
 
 export const metadata: Metadata = {
+  icons: { icon: "/brand/hicarl.svg" },
   title: {default:"Cloudbreakr Workspace",template:"%s | Cloudbreakr Workspace"},
   description: "Work tools for pipeline monitoring, influencer discovery, and post search.",
 };

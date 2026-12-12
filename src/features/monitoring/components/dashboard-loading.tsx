@@ -1,4 +1,5 @@
-﻿import Image from "next/image";
+﻿import { WorkspaceBrand } from "@/components/layout/workspace-brand";
+import Image from "next/image";
 
 export function DashboardLoading() {
   return (
@@ -7,14 +8,11 @@ export function DashboardLoading() {
       <div className="dash-workspace" aria-hidden="true">
         <header className="pipeline-header">
           <div className="dash-header">
-            <div className="flex items-center gap-3">
-              <span className="cloudbreakr-symbol"><Image src="/brand/cloudbreakr-symbol.png" width={192} height={192} alt="" priority/></span>
-              <strong className="cloudbreakr-title">Cloudbreakr</strong>
-            </div>
+            <WorkspaceBrand />
             <i className="loading-line w-20"/>
           </div>
           <div className="dash-heading">
-            <div className="pipeline-identity"><Image className="instagram-outline" src="/brand/instagram-outline.svg" alt="" width={36} height={36}/><h1>IG Post Pipeline Automation</h1></div>
+            <div className="pipeline-identity"><Image className="instagram-outline" src="/brand/instagram-outline.svg" alt="" width={36} height={36}/><h1>Instagram Post Monitoring</h1></div>
             <i className="loading-line w-32"/>
           </div>
         </header>

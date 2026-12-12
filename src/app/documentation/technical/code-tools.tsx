@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import {useEffect,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {Copy,Check,Terminal} from 'lucide-react';
@@ -10,6 +10,18 @@ function CodeActions({panel}:{panel:HTMLElement}){
 }
 export function CodeTools(){
  const [targets,setTargets]=useState<{panel:HTMLElement;toolbar:HTMLElement}[]>([]);
- useEffect(()=>{const entries=Array.from(document.querySelectorAll<HTMLElement>('.technical-guide .technical-code')).map(panel=>{const toolbar=document.createElement('div');toolbar.className='technical-code-toolbar';panel.prepend(toolbar);return {panel,toolbar}});setTargets(entries);return()=>entries.forEach(({toolbar})=>toolbar.remove())},[]);
+ useEffect(() => {
+   const entries = Array.from(document.querySelectorAll<HTMLElement>('.technical-guide .technical-code')).map(panel => {
+     const toolbar = document.createElement('div');
+     toolbar.className = 'technical-code-toolbar';
+     panel.prepend(toolbar);
+     return {panel, toolbar};
+   });
+   const frame = requestAnimationFrame(() => setTargets(entries));
+   return () => {
+     cancelAnimationFrame(frame);
+     entries.forEach(({toolbar}) => toolbar.remove());
+   };
+ }, []);
  return <>{targets.map(({panel,toolbar},i)=>createPortal(<CodeActions panel={panel}/>,toolbar,String(i)))}</>;
 }
