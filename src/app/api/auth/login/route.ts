@@ -1,10 +1,76 @@
-﻿import { NextRequest,NextResponse } from "next/server";
-import { createSession,credentialsMatch,SESSION_COOKIE,SESSION_SECONDS } from "@/lib/auth";
-export async function POST(request:NextRequest){
- if(request.headers.get('origin')!==request.nextUrl.origin)return NextResponse.json({error:'Invalid request origin.'},{status:403});
- if(Number(request.headers.get('content-length')||0)>4096)return NextResponse.json({error:'Request too large.'},{status:413});
- if(!process.env.DASHBOARD_PASSWORD)return NextResponse.json({error:'Sign-in is unavailable. Set DASHBOARD_PASSWORD on the server.'},{status:503,headers:{'Cache-Control':'no-store'}});
- let body;try{body=await request.json();}catch{return NextResponse.json({error:'Invalid request.'},{status:400});}
- if(typeof body?.username!=='string'||typeof body?.password!=='string'||body.username.length>256||body.password.length>1024||!credentialsMatch(body.username,body.password))return NextResponse.json({error:'Incorrect username or password.'},{status:401,headers:{'Cache-Control':'no-store'}});
- try{const response=NextResponse.json({ok:true},{headers:{'Cache-Control':'no-store'}});response.cookies.set(SESSION_COOKIE,createSession(),{httpOnly:true,secure:request.nextUrl.protocol==='https:',sameSite:'lax',path:'/',maxAge:SESSION_SECONDS});return response;}catch{return NextResponse.json({error:'Sign-in configuration is unavailable. Set DASHBOARD_SESSION_SECRET on the server.'},{status:503});}
+import { createHash, randomBytes } from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { createSession, membership, SESSION_COOKIE, SESSION_SECONDS } from "@/lib/auth";
+
+const production = "https://cloudbreakr.hicarl.dev";
+const flowCookie = process.env.NODE_ENV === "production" ? "__Host-cloudbreakr_google_flow" : "cloudbreakr_google_flow";
+const technical = "/documentation/technical";
+const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
+function origin(request: NextRequest) {
+  const url = request.nextUrl;
+  return process.env.NODE_ENV === "development" && url.hostname === "localhost" ? url.origin : production;
+}
+function cookie(request: NextRequest, maxAge: number) {
+  return { httpOnly: true, secure: origin(request).startsWith("https:"), sameSite: "lax" as const, path: "/", maxAge };
+}
+function redirect(request: NextRequest, path: string) {
+  const response = NextResponse.redirect(new URL(path, origin(request)), { status: 303, headers });
+  response.cookies.set(flowCookie, "", cookie(request, 0));
+  return response;
+}
+
+export async function POST(request: NextRequest) {
+  const base = origin(request);
+  if (request.headers.get("origin") !== base) return NextResponse.json({error:"Invalid origin"}, {status:403});
+  const client = process.env.GOOGLE_CLIENT_ID;
+  if (!client || !process.env.GOOGLE_CLIENT_SECRET || !process.env.DASHBOARD_SESSION_SECRET ||
+      !process.env.SUPABASE_PUBLISHABLE_KEY || !process.env.CLOUDBREAKR_ACCESS_KEY) {
+    return redirect(request, "/login?error=setup");
+  }
+  const state = randomBytes(32).toString("base64url");
+  const verifier = randomBytes(48).toString("base64url");
+  const params = new URLSearchParams({
+    client_id: client, redirect_uri: base + "/api/auth/login", response_type: "code",
+    scope: "openid email", prompt: "select_account", state, code_challenge_method: "S256",
+    code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+  });
+  const response = NextResponse.redirect("https://accounts.google.com/o/oauth2/v2/auth?" + params, { status: 303, headers });
+  const next = request.nextUrl.searchParams.get("next") === technical ? technical : "/";
+  response.cookies.set(flowCookie, JSON.stringify({state, verifier, next}), cookie(request, 600));
+  return response;
+}
+
+export async function GET(request: NextRequest) {
+  const params = request.nextUrl.searchParams;
+  const code = params.get("code");
+  const failed = () => redirect(request, "/login?error=retry");
+  const raw = request.cookies.get(flowCookie)?.value;
+  if (!code || !raw || !params.get("state")) return failed();
+  try {
+    const flow = JSON.parse(raw);
+    if (params.get("state") !== flow.state || !flow.verifier) return failed();
+    const token = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST", cache: "no-store", signal: AbortSignal.timeout(10000),
+      body: new URLSearchParams({
+        code, code_verifier: flow.verifier, grant_type: "authorization_code",
+        client_id: process.env.GOOGLE_CLIENT_ID!, client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+        redirect_uri: origin(request) + "/api/auth/login",
+      }),
+    });
+    if (!token.ok) return failed();
+    const {access_token} = await token.json();
+    if (!access_token) return failed();
+    const profile = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+      headers: {Authorization: "Bearer " + access_token}, cache: "no-store", signal: AbortSignal.timeout(10000),
+    });
+    if (!profile.ok) return failed();
+    const {email, sub, email_verified} = await profile.json();
+    if (email_verified !== true || !email || !sub) return failed();
+    const identity = {email: email.toLowerCase(), sub};
+    const access = await membership(identity);
+    if (!access) return redirect(request, "/login?error=denied");
+    const response = redirect(request, flow.next === technical ? technical : "/");
+    response.cookies.set(SESSION_COOKIE, createSession(identity, access.id), cookie(request, SESSION_SECONDS));
+    return response;
+  } catch { return redirect(request, "/login?error=unavailable"); }
 }

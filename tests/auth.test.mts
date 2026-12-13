@@ -1,10 +1,35 @@
-﻿import {test} from 'node:test';
-import assert from 'node:assert/strict';
-import {createSession,validSession,credentialsMatch,SESSION_SECONDS} from '../src/lib/auth.ts';
-process.env.DASHBOARD_SESSION_SECRET='test-only-secret-not-for-deployment';
-process.env.DASHBOARD_USERNAME='admin';process.env.DASHBOARD_PASSWORD='test-login-password';
-test('login requires the correct username and password',()=>{assert.equal(credentialsMatch('admin','test-login-password'),true);assert.equal(credentialsMatch('other','test-login-password'),false);assert.equal(credentialsMatch('admin','incorrect'),false);});
-test('signed sessions reject tampering and expiration',()=>{const now=1700000000000,token=createSession(now);assert.equal(validSession(token,now),true);assert.equal(validSession(token+'x',now),false);assert.equal(validSession(token,now+SESSION_SECONDS*1000),false);assert.equal(validSession(undefined,now),false);const payload=Buffer.from(JSON.stringify({exp:Math.floor(now/1000)+99999})).toString('base64url');assert.equal(validSession(payload+'.'+token.split('.')[1],now),false);});
-test('changing credentials invalidates sessions',()=>{const token=createSession();process.env.DASHBOARD_PASSWORD='changed';assert.equal(validSession(token),false);process.env.DASHBOARD_PASSWORD='test-login-password';});
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createSession,readSession,authorizedSession,SESSION_SECONDS} from "../src/lib/auth.ts";
 
-test('missing or empty configured password denies login and sessions',()=>{const token=createSession();try{delete process.env.DASHBOARD_PASSWORD;assert.equal(credentialsMatch('admin','123456'),false);assert.equal(credentialsMatch('admin',''),false);assert.equal(validSession(token),false);assert.throws(()=>createSession());process.env.DASHBOARD_PASSWORD='';assert.equal(credentialsMatch('admin',''),false);}finally{process.env.DASHBOARD_PASSWORD='test-login-password';}});
+const identity={email:"member@example.com",sub:"subject"};
+process.env.DASHBOARD_SESSION_SECRET="unit-test-secret";
+test("signed sessions reject tampering, expiry and unknown keys",()=>{
+  const now=1700000000000, token=createSession(identity,"membership",now);
+  assert.equal(readSession(token,now)?.email,identity.email);
+  assert.equal(readSession(token+"x",now),null);
+  assert.equal(readSession(token,now+SESSION_SECONDS*1000),null);
+  assert.equal(readSession(undefined,now),null);
+  process.env.DASHBOARD_SESSION_SECRET="new-secret";
+  assert.equal(readSession(token,now),null);
+});
+
+test("protected requests recheck membership and fail closed",async t=>{
+  process.env.SUPABASE_PUBLISHABLE_KEY="test";
+  process.env.CLOUDBREAKR_ACCESS_KEY="test";
+  const token=createSession(identity,"membership");
+  let result: unknown={role:"member",id:"membership"};
+  t.mock.method(globalThis,"fetch",async (_url:string,options:RequestInit)=>{
+    const body=JSON.parse(String(options.body));
+    assert.equal(body.current_session,"membership");
+    assert.equal(body.google_id,"subject");
+    return Response.json(result);
+  });
+  assert.equal((await authorizedSession(token))?.role,"member");
+  result=null;
+  assert.equal(await authorizedSession(token),null);
+  result={role:"admin",id:"replacement"};
+  assert.equal(await authorizedSession(token),null);
+  delete process.env.CLOUDBREAKR_ACCESS_KEY;
+  await assert.rejects(authorizedSession(token));
+});

@@ -1,10 +1,25 @@
-﻿import { NextRequest,NextResponse } from "next/server";
-import { SESSION_COOKIE,validSession } from "@/lib/auth";
-export function proxy(request:NextRequest){
- const path=request.nextUrl.pathname;
- if(path==='/documentation'||path==='/login'||path==='/api/auth/login'||path==='/api/auth/logout'||path.startsWith('/brand/'))return NextResponse.next();
- if(validSession(request.cookies.get(SESSION_COOKIE)?.value))return NextResponse.next();
- if(path.startsWith('/api/'))return NextResponse.json({error:'Please sign in to continue.'},{status:401,headers:{'Cache-Control':'no-store'}});
- const login=new URL('/login',request.url);if(path==='/documentation/technical')login.searchParams.set('next',path);return NextResponse.redirect(login);
+import { NextRequest, NextResponse } from "next/server";
+import { SESSION_COOKIE, authorizedSession } from "@/lib/auth";
+
+export async function proxy(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  if (["/documentation", "/login", "/api/auth/login", "/api/auth/logout"].includes(path) ||
+      path.startsWith("/brand/")) return NextResponse.next();
+
+  const headers = { "Cache-Control": "private, no-store" };
+  try {
+    const session = await authorizedSession(request.cookies.get(SESSION_COOKIE)?.value);
+    if (session) {
+      const response = NextResponse.next();
+      response.headers.set("Cache-Control", headers["Cache-Control"]);
+      return response;
+    }
+  } catch {
+    return new NextResponse("Workspace access could not be verified. Please retry.", {status:503,headers});
+  }
+  if (path.startsWith("/api/")) return NextResponse.json({error:"Please sign in to continue."},{status:401,headers});
+  const login = new URL("/login", request.url);
+  if (path === "/documentation/technical") login.searchParams.set("next", path);
+  return NextResponse.redirect(login,{headers});
 }
 export const config={matcher:["/((?!_next/static|_next/image|favicon.ico).*)"]};

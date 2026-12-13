@@ -61,9 +61,7 @@ Run npm.cmd run dev locally. Select the source job and the Malaysia usage event
 date (for the documented benchmark, posts are dated November 19 while usage
 was recorded November 20). Staging lists omit vectors and paginate 4 posts.
 
-The /login page defaults to username admin (overridable with server-only DASHBOARD_USERNAME). The password must be supplied through server-only DASHBOARD_PASSWORD; there is no fallback password. Missing or empty DASHBOARD_PASSWORD disables sign-in and invalidates sessions. Configure it in local .env and Vercel Production environment variables; redeploy after changing Vercel variables. The form replaces browser Basic authentication and applies locally and in production. Dashboard APIs and original-log downloads require a signed, HttpOnly, SameSite=Lax session cookie (Secure over HTTPS), expiring after eight hours. Logout is at the bottom of the navigation panel and clears the cookie.
-
-DASHBOARD_SESSION_SECRET can supply a stable random session-signing secret. When absent, the configured server-only MongoDB URI provides the secret material; production without either fails closed at sign-in. Credentials are included in key derivation, so changing credentials invalidates existing sessions. Session data contains only expiry and a random nonce, never the password or URI. MongoDB is not used to store sessions. Never prefix credentials or session secrets with NEXT_PUBLIC_.
+Cloudbreakr uses invitation-only Google sign-in. See [Google login setup](LOGIN.md) before deployment. Signed, HTTP-only sessions expire after eight hours and are checked against membership on every protected request.
 
 Usage estimates use stored event pricing, not current environment rates.
 AWS infrastructure billing is not included. Report run counts match the Python report: runs started on the selected Malaysia event date plus earlier runs with events on that date. Includes per-run counts and API outcomes, totals, and a JSON export. Selectable dates come from stored report records; the latest available date is the default.
@@ -131,7 +129,7 @@ Live opens in a popup. The red **Live (Dummy)** header button always identifies 
 
 The supplied production request ran for 8.05 seconds, consistent with the configured 8-second MongoDB server-selection timeout; this is evidence, not a confirmed diagnosis. Middleware succeeded. Vercel's HTTP external-request summary does not establish whether a MongoDB protocol connection was attempted.
 
-1. Confirm server-only `AUTOMATION_IG_MONGO_URI`, `AUTOMATION_IG_MONGO_DATABASE`, and the configured staging/state/usage collection variables exist in **Vercel Production**, then redeploy. Local `.env` does not configure the deployed project. Keep `DASHBOARD_PASSWORD` server-only too.
+1. Confirm server-only `AUTOMATION_IG_MONGO_URI`, `AUTOMATION_IG_MONGO_DATABASE`, and the configured staging/state/usage collection variables exist in **Vercel Production**, then redeploy. Local `.env` does not configure the deployed project. Keep login secrets server-only.
 2. Verify Atlas cluster availability, database-user credentials/read permissions, and Network Access for the deployment's outbound addresses. A developer laptop allowlist entry does not cover Vercel. The browser's remote Vercel IP is not the function's outbound IP. Do not disable TLS or dashboard authentication.
 3. The updated API returns a sanitized diagnostic code and reference: `MONGO_CONFIG`, `MONGO_AUTH`, `MONGO_PERMISSION`, `MONGO_NETWORK`, `MONGO_CONNECTION_TIMEOUT`, or `MONGO_QUERY_TIMEOUT`. Match the reference in Vercel runtime logs. Raw credentials, URI and database messages are never returned or logged.
 
