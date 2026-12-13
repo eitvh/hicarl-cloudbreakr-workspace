@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {ManualDatePicker,ManualHourPicker} from './manual-window-pickers';
 import {Menu} from '@base-ui/react/menu';
-import {CheckCircle2, CircleAlert, ChevronDown,Pause,Plus} from 'lucide-react';
+import {CheckCircle2, ChevronDown, CircleAlert, ListChecks,Pause,Plus} from 'lucide-react';
 import Image from 'next/image';
 import {Dialog,DialogClose,DialogContent,DialogDescription,DialogTitle,DialogTrigger} from '@/components/ui/dialog';
 import {Button} from '@/components/ui/button';
@@ -127,7 +127,13 @@ export function ManualJobForm({region,rows,refresh,onInspect}:{region:string;row
   }catch(error){setFeedback(error instanceof Error?error.message:'Request failed.')}
   finally{setActive('')}
  }
- const arrow=useRef<HTMLButtonElement>(null);
+ const manageButton=useRef<HTMLButtonElement>(null);
+ const menuButton=useRef<HTMLButtonElement>(null);
+ function manageJobs(){
+  setFeedback('');setCreateError('');setCreated(null);
+  setManaging(true);
+  void refresh();
+ }
  const [open,setOpen]=useState(false);
  const [location,setLocation]=useState('HK');
  const [fromDate,setFromDate]=useState('');
@@ -144,15 +150,24 @@ export function ManualJobForm({region,rows,refresh,onInspect}:{region:string;row
  const from=fromDate && fromDate+'T'+fromHour+':00';
  const until=untilDate && untilDate+'T'+untilHour+':00';
  return <>
-  <div className="manual-job-split" role="group" aria-label="Manual job controls">
-   <Button variant="outline" size="sm" onClick={()=>{setFeedback('');setCreateError('');setCreated(null);setManaging(true);void refresh()}}>Manage jobs</Button>
-   <Menu.Root><Menu.Trigger ref={arrow} render={<Button variant="outline" size="sm" aria-label="More manual job actions"/>}><ChevronDown size={14}/></Menu.Trigger>
-    <Menu.Portal><Menu.Positioner align="end" sideOffset={6} className="z-50"><Menu.Popup className="manual-job-menu">
-     <Menu.Item onClick={openForm}><Plus size={15}/>Create manual job</Menu.Item>
-    </Menu.Popup></Menu.Positioner></Menu.Portal>
+  <div className="manual-job-actions" role="group" aria-label="Manual job controls">
+   <button ref={manageButton} type="button" onClick={manageJobs} aria-label="Manage jobs" title="Manage jobs">
+    <ListChecks size={17}/><span>Manage jobs</span>
+   </button>
+   <Menu.Root>
+    <Menu.Trigger ref={menuButton} aria-label="Manual job options" title="Create manual job">
+     <ChevronDown size={15}/>
+    </Menu.Trigger>
+    <Menu.Portal>
+     <Menu.Positioner align="end" sideOffset={7} className="z-50">
+      <Menu.Popup className="manual-job-menu">
+       <Menu.Item onClick={openForm}><Plus size={17}/>Create manual job</Menu.Item>
+      </Menu.Popup>
+     </Menu.Positioner>
+    </Menu.Portal>
    </Menu.Root>
   </div>
-  <Sheet open={managing} onOpenChange={setManaging}><SheetContent className="notification-panel manual-job-popup demo-management">
+  <Sheet open={managing} onOpenChange={setManaging}><SheetContent finalFocus={manageButton} className="notification-panel manual-job-popup demo-management">
    <header><SheetTitle>Manage manual jobs</SheetTitle><SheetDescription>Current manual jobs by region</SheetDescription></header>
    {created&&<div className="manual-create-result" data-outcome="success" role="status">
     <CheckCircle2 aria-hidden="true" size={21}/><div><strong>Manual job created</strong><p>The worker accepted your request. The new job is highlighted below.</p></div>
@@ -198,7 +213,7 @@ export function ManualJobForm({region,rows,refresh,onInspect}:{region:string;row
    </div>{feedback&&<p role="status" className="break-words">{feedback}</p>}
   </SheetContent></Sheet>
   <Sheet open={open} onOpenChange={value=>{if(!busy)setOpen(value)}}>
-  <SheetContent finalFocus={arrow} className="notification-panel manual-job-popup">
+  <SheetContent finalFocus={menuButton} className="notification-panel manual-job-popup">
    <header><SheetTitle>Create manual job</SheetTitle>
    <SheetDescription>Run the selected window on the manual AWS worker.</SheetDescription></header>
    <form className="manual-demo-form" onSubmit={async event=>{

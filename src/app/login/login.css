@@ -42,7 +42,7 @@ html:has(.portal) { scroll-padding-top: 88px; }
 .dark .portal .login-avatar::before { background: #ffffff26; }
 .dark .portal .login-avatar::after { background: #242424a1; }
 .dark .portal dialog::backdrop { background: #00000047; }
-.portal :is(header,footer,.partners,a,button) { display: flex; align-items: center; }
+.portal :is(header,footer,.partners,button) { display: flex; align-items: center; }
 .portal :is(header,footer) { width: min(100%,1160px); }
 .portal header {
   background: linear-gradient(105deg,#ffffff10,transparent),var(--glass);
@@ -66,22 +66,11 @@ html:has(.portal) { scroll-padding-top: 88px; }
 .portal .scrolled .partners { font-size: min(24px, var(--brand-size)); }
 .portal b { color: var(--gold); }
 .portal-content h1 { color: var(--ink); }
-.portal button, .portal a {
+.portal button {
   justify-content: center;
   cursor: pointer;
   transition: background-color .22s, transform .22s, box-shadow .22s;
 }
-.portal a {
-  gap: 8px;
-  padding: 0 17px;
-  height: 40px;
-  font-size: 14px;
-  font-weight: 650;
-  border-radius: 24px;
-  border: 1px solid var(--edge);
-  background: var(--control);
-}
-.portal a:hover { background: var(--ink); color: var(--panel); }
 .portal .login-theme-switch { background: var(--control); padding: 3px; border-color: var(--edge); }
 .portal .login-theme-switch button { color: var(--secondary); }
 .portal .login-theme-switch button[aria-pressed=true] { color: var(--ink); background: var(--panel); box-shadow: 0 1px 6px #0002; }
@@ -314,8 +303,7 @@ html:has(.portal dialog[open]) { overflow: hidden; }
   .portal dialog[open] form > :not(.login-cover) { animation: portal-enter .32s .09s backwards; }
   .portal-content { animation: portal-enter .7s ease-out backwards; }
   .portal-content em path { stroke-dasharray: 600; animation: portal-draw 1.2s .35s ease-out backwards; }
-  .portal :is(a,button) svg { transition: transform .35s cubic-bezier(.2,.85,.3,1.4); }
-  .portal a:hover svg { transform: rotate(-10deg); }
+  .portal button svg { transition: transform .35s cubic-bezier(.2,.85,.3,1.4); }
 
 }
 @keyframes portal-draw { from { stroke-dashoffset: 600; } }
@@ -341,8 +329,7 @@ html:has(.portal dialog[open]) { overflow: hidden; }
   .portal header.scrolled { height: 52px; top: 7px; }
 }
 @media (max-width: 600px) {
-  .portal a { justify-content: center; width: 34px; height: 34px; padding: 0; }
-  .portal a span, .portal .login-theme-switch button[aria-pressed=true] { display: none; }
+  .portal .login-theme-switch button[aria-pressed=true] { display: none; }
   .portal .login-theme-switch { padding: 1px; }
   .portal footer { padding-left: 44px; }
   .portal .login-theme-switch button { width: 30px; height: 30px; }

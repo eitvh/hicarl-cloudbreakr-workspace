@@ -3,13 +3,16 @@ import { SESSION_COOKIE, authorizedSession } from "@/lib/auth";
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  if (["/documentation", "/login", "/api/auth/login", "/api/auth/logout"].includes(path) ||
+  if (["/login", "/api/auth/login", "/api/auth/logout"].includes(path) ||
       path.startsWith("/brand/")) return NextResponse.next();
 
   const headers = { "Cache-Control": "private, no-store" };
   try {
     const session = await authorizedSession(request.cookies.get(SESSION_COOKIE)?.value);
     if (session) {
+      if (path === "/api/auth/profile" && request.method === "GET") {
+        return NextResponse.json({email: session.email, role: session.role}, {headers});
+      }
       const response = NextResponse.next();
       response.headers.set("Cache-Control", headers["Cache-Control"]);
       return response;
@@ -19,7 +22,6 @@ export async function proxy(request: NextRequest) {
   }
   if (path.startsWith("/api/")) return NextResponse.json({error:"Please sign in to continue."},{status:401,headers});
   const login = new URL("/login", request.url);
-  if (path === "/documentation/technical") login.searchParams.set("next", path);
   return NextResponse.redirect(login,{headers});
 }
 export const config={matcher:["/((?!_next/static|_next/image|favicon.ico).*)"]};

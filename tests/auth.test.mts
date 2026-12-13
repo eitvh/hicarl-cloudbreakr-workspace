@@ -4,6 +4,18 @@ import {createSession,readSession,authorizedSession,SESSION_SECONDS} from "../sr
 
 const identity={email:"member@example.com",sub:"subject"};
 process.env.DASHBOARD_SESSION_SECRET="unit-test-secret";
+test("signed sessions preserve the Google name and support older sessions",()=>{
+  assert.equal(readSession(createSession({...identity,name:"  Alex Tan "},"membership"))?.name,"Alex Tan");
+  assert.equal(readSession(createSession(identity,"membership"))?.name,undefined);
+});
+test("Google profile photos are optional and cannot overflow the session",()=>{
+  const google="https://lh3.googleusercontent.com/a/example";
+  for(const picture of [google,"https://lh3.googleusercontent.com.example.com/photo",google.repeat(70)]){
+    const session=readSession(createSession({...identity,name:"Alex Tan",picture},"membership"));
+    assert.equal(session?.name,"Alex Tan");
+    assert.equal(session?.picture,picture===google?google:undefined);
+  }
+});
 test("signed sessions reject tampering, expiry and unknown keys",()=>{
   const now=1700000000000, token=createSession(identity,"membership",now);
   assert.equal(readSession(token,now)?.email,identity.email);
@@ -26,6 +38,8 @@ test("protected requests recheck membership and fail closed",async t=>{
     return Response.json(result);
   });
   assert.equal((await authorizedSession(token))?.role,"member");
+  result={role:"admin",id:"membership"};
+  assert.equal((await authorizedSession(token))?.role,"admin");
   result=null;
   assert.equal(await authorizedSession(token),null);
   result={role:"admin",id:"replacement"};

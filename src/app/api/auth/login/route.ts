@@ -4,7 +4,6 @@ import { createSession, membership, SESSION_COOKIE, SESSION_SECONDS } from "@/li
 
 const production = "https://cloudbreakr.hicarl.dev";
 const flowCookie = process.env.NODE_ENV === "production" ? "__Host-cloudbreakr_google_flow" : "cloudbreakr_google_flow";
-const technical = "/documentation/technical";
 const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
 function origin(request: NextRequest) {
   const url = request.nextUrl;
@@ -31,12 +30,11 @@ export async function POST(request: NextRequest) {
   const verifier = randomBytes(48).toString("base64url");
   const params = new URLSearchParams({
     client_id: client, redirect_uri: base + "/api/auth/login", response_type: "code",
-    scope: "openid email", prompt: "select_account", state, code_challenge_method: "S256",
+    scope: "openid email profile", prompt: "select_account", state, code_challenge_method: "S256",
     code_challenge: createHash("sha256").update(verifier).digest("base64url"),
   });
   const response = NextResponse.redirect("https://accounts.google.com/o/oauth2/v2/auth?" + params, { status: 303, headers });
-  const next = request.nextUrl.searchParams.get("next") === technical ? technical : "/";
-  response.cookies.set(flowCookie, JSON.stringify({state, verifier, next}), cookie(request, 600));
+  response.cookies.set(flowCookie, JSON.stringify({state, verifier}), cookie(request, 600));
   return response;
 }
 
@@ -64,12 +62,18 @@ export async function GET(request: NextRequest) {
       headers: {Authorization: "Bearer " + access_token}, cache: "no-store", signal: AbortSignal.timeout(10000),
     });
     if (!profile.ok) return failed();
-    const {email, sub, email_verified} = await profile.json();
+    const {email, sub, email_verified, name, given_name, family_name, picture} = await profile.json();
     if (email_verified !== true || !email || !sub) return failed();
-    const identity = {email: email.toLowerCase(), sub};
+    const identity = {
+      email: email.toLowerCase(), sub,
+      name: (typeof name === "string" && name.trim()) ||
+        [given_name, family_name].filter(part => typeof part === "string").join(" "),
+      picture: typeof picture === "string" ? picture : undefined,
+    };
     const access = await membership(identity);
     if (!access) return redirect(request, "/login?error=denied");
-    const response = redirect(request, flow.next === technical ? technical : "/");
+    if ("scheduled_for" in access) return redirect(request, "/login?error=scheduled&start=" + access.scheduled_for);
+    const response = redirect(request, "/");
     response.cookies.set(SESSION_COOKIE, createSession(identity, access.id), cookie(request, SESSION_SECONDS));
     return response;
   } catch { return redirect(request, "/login?error=unavailable"); }

@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, BookOpen, X, UserRound } from "lucide-react";
+import { ChevronDown, X, UserRound } from "lucide-react";
 import { AppearanceControl } from "@/components/layout/appearance-control";
 import { Ribbons } from "@/components/layout/ribbons";
 import { PanelBrand, PanelWaves, WorkspaceBrand } from "@/components/layout/workspace-brand";
@@ -14,7 +14,6 @@ export function LoginPortal({ children }: { children: ReactNode }) {
     setOpen(true);
   };
   const [error, setError] = useState("");
-  const [next, setNext] = useState("");
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -22,9 +21,11 @@ export function LoginPortal({ children }: { children: ReactNode }) {
     const params = new URLSearchParams(window.location.search);
     const problem = params.get("error");
     const frame = requestAnimationFrame(() => {
-      if (params.get("next") === "/documentation/technical") setNext("?next=/documentation/technical");
       if (problem) {
-        setError(problem === "denied" ? "This Google account has no active invitation. Contact your workspace administrator."
+        const start = params.get("start");
+        setError(problem === "scheduled" && start && /^\d{4}-\d{2}-\d{2}$/.test(start)
+          ? `Invitation accepted. Access starts on ${start} (Malaysia time). Sign in again then.`
+          : problem === "denied" ? "Access unavailable. Use the invited Google account or ask your administrator to check access. Invitations expire after 7 days."
           : problem === "setup" || problem === "unavailable" ? "Sign-in is unavailable. Contact your workspace administrator."
           : "Google sign-in was interrupted. Please try again.");
         openLogin();
@@ -39,9 +40,6 @@ export function LoginPortal({ children }: { children: ReactNode }) {
     <main className="portal">
       <header className={scrolled ? "scrolled" : undefined}>
         <WorkspaceBrand />
-        <a href="/documentation" aria-label="Read the documentation">
-          <BookOpen size={17} /><span>Docs</span>
-        </a>
         <AppearanceControl compact />
         <button className="open-login" onClick={openLogin} aria-haspopup="dialog"
           aria-label="Sign in" aria-expanded={open} aria-controls="login-panel">
@@ -56,7 +54,7 @@ export function LoginPortal({ children }: { children: ReactNode }) {
       <dialog id="login-panel" ref={dialog} aria-labelledby="dialog-title"
         onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}
         onClose={() => { setOpen(false); setError(""); }}>
-        <form method="post" action={"/api/auth/login" + next}>
+        <form method="post" action="/api/auth/login">
           <div className="login-cover">
             <PanelBrand />
             <button className="close-login" type="button" aria-label="Close sign in"
