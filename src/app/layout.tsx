@@ -2,6 +2,7 @@
 import {SessionWorkspace} from "@/components/layout/session-workspace";
 import type { Metadata } from "next";
 import "@fontsource-variable/dm-sans/index.css";
+import "@fontsource/ubuntu/latin-400.css";
 import "@fontsource-variable/space-grotesk/index.css";
 import "./globals.css";
 import "./workspace.css";

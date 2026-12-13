@@ -1,13 +1,17 @@
 ﻿import Image from "next/image";
-import { X } from "lucide-react";
 
 export function WorkspaceBrand() {
   return (
     <div className="partners">
-      <strong>hicarl<b>.</b></strong>
-      <X size={15} strokeWidth={1.7} aria-label="in collaboration with" />
-      <Image className="cloud-brand" src="/brand/cloudbreakr-corporate.png"
-        alt="Cloudbreakr" width={170} height={64} priority unoptimized />
+      <strong>
+        <Image src="/brand/hicarl.svg" alt="" width={36} height={36} priority />
+        <span>hicarl<b>.</b></span>
+      </strong>
+      <span className="brand-cross" aria-label="in collaboration with">×</span>
+      <span className="cloud-brand">
+        <Image src="/brand/cloudbreakr-symbol.png" alt="" width={36} height={36} priority />
+        cloudbreakr
+      </span>
     </div>
   );
 }

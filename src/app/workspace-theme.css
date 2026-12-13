@@ -59,11 +59,26 @@
   .docs-guide { padding-top: 20px; }
   .mysql-monitor > .pipeline-header { margin-top: 20px; }
   .pipeline-header .dash-header:has(.partners) { min-height: 64px; gap: 12px; }
-  .dash-header .partners { display: flex; align-items: center; gap: 14px; flex: none; }
-  .dash-header .partners strong { font: 700 32px/1 "Space Grotesk Variable",sans-serif; letter-spacing: -.068em; }
-  .dash-header .partners b { color: #f7b419; }
-  .dash-header .partners svg { color: var(--muted-foreground); }
-  .dash-header .cloud-brand { width: 108px; height: auto; }
+  .partners {
+    --brand-size: clamp(22px, 2.3vw, 28px);
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: .28em;
+    white-space: nowrap;
+    font: 700 var(--brand-size)/1 "Space Grotesk Variable",sans-serif;
+  }
+  .partners .cloud-brand, .panel-brand .cloud-name { color: #222e27; }
+  .dark :is(.partners .cloud-brand,.panel-brand .cloud-name) { color: #faf6e9; }
+  .partners strong, .partners .cloud-brand { display: flex; align-items: center; gap: .32em; }
+  .partners strong { font: inherit; letter-spacing: -.068em; }
+  .partners .brand-cross { font: 500 .72em/1 "DM Sans Variable",sans-serif; color: var(--muted-foreground); }
+  .partners .cloud-brand, .panel-brand .cloud-name {
+    font: 400 .95em/1 Ubuntu,sans-serif;
+    letter-spacing: -.012em;
+  }
+  .partners img { width: 1.22em; height: 1.22em; object-fit: contain; }
+  .partners .cloud-brand img { width: 1.285em; height: 1.285em; }
   .dash-header:has(.partners) .workspace-header-actions { gap: 12px; justify-content: flex-end; }
   .dash-header .login-theme-switch { padding: 3px; background: var(--background); }
   .dash-header .login-theme-switch button[aria-pressed=true] { background: var(--card); color: var(--primary); }
@@ -220,9 +235,7 @@
   }
 }
 @media screen and (max-width: 800px) {
-  .dash-header .partners { gap: 7px; }
-  .dash-header .partners strong { font-size: 26px; }
-  .dash-header .cloud-brand { width: 88px; }
+  .partners { --brand-size: 17px; }
   .dash-header:has(.partners) .workspace-header-actions { gap: 6px; }
   .dash-header .guide-link { width: 36px; height: 36px; padding: 0; }
   .guide-link span,.dash-header .login-theme-switch button[aria-pressed=true] { display: none; }
@@ -237,6 +250,7 @@
   .dash-header:has(.partners) .workspace-header-actions { display: contents; }
   .pipeline-header .dash-header:has(.partners) { gap: 6px; }
   .dash-header .partners { margin-right: auto; }
+  .partners { --brand-size: clamp(13px, 4vw, 17px); }
   .dash-header .live-indicator { order: 5; flex-basis: 100%; justify-content: center; }
   .mysql-monitor > .pipeline-header { margin-top: 12px; }
   .docs-guide { padding-top: 12px; }
@@ -246,9 +260,7 @@
   .mysql-monitor .monitor-selection-empty p { font-size: 14px; }
 }
 @media screen and (max-width: 380px) {
-  .dash-header .partners strong { font-size: 22px; }
-  .dash-header .cloud-brand { width: 66px; }
-  .dash-header .partners { gap: 3px; }
+  .partners { --brand-size: 13px; }
   .mysql-monitor .dash-header .guide-link { display: none; }
 }
 @media screen and (max-width: 650px) {
@@ -282,15 +294,14 @@
   align-items: center;
   gap: 5px;
   white-space: nowrap;
-  color: #36312d;
   font: 700 17px/1 "Space Grotesk Variable", sans-serif;
   letter-spacing: -.05em;
 }
-.dark :is(.workspace-flyout,.guest-menu-sheet) .panel-brand { color: #ffc575; }
+:is(.partners,.panel-brand) strong:first-of-type { color: #292520; }
+.dark :is(.partners,.panel-brand) strong:first-of-type { color: #f5f5f7; }
 :is(.workspace-flyout,.guest-menu-sheet) .panel-brand img { width: 28px; height: 28px; }
-.panel-brand b { color: #f7b419; }
+:is(.partners,.panel-brand) b { color: #f7b419; font-weight: inherit; }
 .panel-brand span { color: var(--muted-foreground); margin-inline: 3px; }
-:is(.workspace-flyout,.guest-menu-sheet) .cloud-name { color: var(--brand-amber,#b65205); }
 html [data-slot=sheet-content].workspace-flyout {
   --nav-accent: #77330c;
   --nav-gold: #944005;
@@ -470,7 +481,6 @@ html .workspace-flyout :is(.module-preview[data-module-preview],.library-preview
 .workspace-flyout .library-book i { background: #ffc44b; }
 .workspace-flyout .library-bookmark-stack > div:last-child { color: #46315e; }
 .workspace-flyout .mp-profile { color: #433448; }
-.workspace-flyout .panel-brand .cloud-name { color: var(--nav-gold); }
 .workspace-flyout .mp-search,.workspace-flyout .library-notepaper { color: #312922; }
 .workspace-flyout [aria-disabled=true] .flyout-chevron { visibility: hidden; }
 

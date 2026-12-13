@@ -62,17 +62,10 @@ html:has(.portal) { scroll-padding-top: 88px; }
   border-radius: 40px;
 }
 .portal header.scrolled { height: 58px; top: 10px; width: min(88%,980px); }
-.portal .partners { margin-right: auto; gap: 12px; line-height: 1; }
-.partners strong {
-  width: 106px;
-  text-align: center;
-  font: 700 32.86px/1 "Space Grotesk Variable",sans-serif;
-  letter-spacing: -.068em;
-}
-.scrolled .partners strong { width: 92px; font-size: 28.52px; }
+.portal .partners { margin-right: auto; }
+.portal .scrolled .partners { font-size: min(24px, var(--brand-size)); }
 .portal b { color: var(--gold); }
-.partners svg { color: var(--secondary); flex: none; }
-.cloud-brand { width: 111px; height: auto; }
+.portal-content h1 { color: var(--ink); }
 .portal button, .portal a {
   justify-content: center;
   cursor: pointer;
@@ -152,14 +145,15 @@ html:has(.portal) { scroll-padding-top: 88px; }
   font: italic 1.08em/1.08 Georgia,serif;
   letter-spacing: -.068em;
 }
-.portal .cloud-name {
+.portal-content .cloud-name {
   background: linear-gradient(110deg,var(--cloud-start),var(--cloud-end));
   background-clip: text;
   color: transparent;
+  padding-right: .15em;
+  margin-right: -.15em;
 }
-.portal-content .cloud-name { padding-right: .15em; margin-right: -.15em; }
 @media (forced-colors: active) {
-  .portal .cloud-name { color: CanvasText; }
+  .portal-content .cloud-name { color: CanvasText; }
 }
 .portal-content .collaboration { font-size: .55em; vertical-align: .18em; color: var(--secondary); font-weight: 400; }
 .portal-content em svg {
@@ -258,11 +252,11 @@ html:has(.portal dialog[open]) { overflow: hidden; }
   position: absolute;
   top: 18px;
   left: 24px;
-  font-weight: 700;
+  font: 700 18px/1 "Space Grotesk Variable",sans-serif;
   letter-spacing: -.03em;
   color: var(--focus);
 }
-.login-cover .panel-brand strong { font: 700 18px/1 "Space Grotesk Variable",sans-serif; letter-spacing: -.05em; }
+.login-cover .panel-brand strong:first-of-type { font-weight: inherit; letter-spacing: -.05em; }
 .login-cover .panel-brand span { color: var(--secondary); margin: 0 3px; }
 .portal .close-login {
   position: absolute;
@@ -298,7 +292,7 @@ html:has(.portal dialog[open]) { overflow: hidden; }
 .portal footer small { font-size: inherit; }
 @media (prefers-reduced-motion:no-preference) {
   .portal header { transition: width .48s, height .4s, top .4s; }
-  .partners strong { transition: width .4s, font-size .4s; }
+  .portal .partners { transition: font-size .4s; }
   .login-avatar,.login-avatar::after { transition: transform .3s; }
   .open-login:hover .login-avatar { transform: translateY(-1px); }
   .open-login:hover .login-avatar::after { transform: translateY(-8%) rotate(-16deg) scale(1.15); }
@@ -333,8 +327,6 @@ html:has(.portal dialog[open]) { overflow: hidden; }
 @media (max-width: 880px) {
   .portal header { gap: 8px; }
   .portal header.scrolled { width: 92%; }
-  .partners strong { width: 88px; font-size: 27.28px; }
-  .scrolled .partners strong { width: 78px; font-size: 24.18px; }
 }
 @media (max-width: 700px) {
   .portal { padding: 70px 4% 12px; }
@@ -347,8 +339,6 @@ html:has(.portal dialog[open]) { overflow: hidden; }
   .portal-ribbons { height: 38%; }
   .portal header { top: 12px; height: 58px; padding: 0 14px; gap: 10px; }
   .portal header.scrolled { height: 52px; top: 7px; }
-  .portal .partners { gap: 6px; }
-  .cloud-brand { width: 96px; }
 }
 @media (max-width: 600px) {
   .portal a { justify-content: center; width: 34px; height: 34px; padding: 0; }
@@ -360,13 +350,9 @@ html:has(.portal dialog[open]) { overflow: hidden; }
 @media (max-width: 440px) {
   .login-label { display: none; }
   .portal header { gap: 3px; padding: 0 10px; }
-  .portal .partners { gap: 2px; }
-  .cloud-brand { width: 78px; }
 }
 @media (max-width: 370px) {
-  .partners strong { width: 73px; font-size: 22.63px; }
-  .scrolled .partners strong { width: 66px; font-size: 20.46px; }
-  .cloud-brand { width: 61px; }
+  .portal header { padding-inline: 7px; }
   .portal .login-theme-switch { gap: 0; padding: 1px; }
 }
 @media (max-width: 800px) {
@@ -380,7 +366,7 @@ html:has(.portal dialog[open]) { overflow: hidden; }
   .portal form { padding: 0 22px 23px; }
   .login-cover { height: 99px; margin: 0 -22px; }
   .login-cover .panel-brand { left: 15px; top: 15px; gap: 4px; }
-  .login-cover .panel-brand strong { font-size: clamp(14px,4.2vw,17px); }
+  .login-cover .panel-brand { font-size: clamp(14px,4.2vw,17px); }
   .login-cover .panel-brand img { width: 26px; }
   .portal .close-login { top: 14px; right: 14px; }
   .portal dialog h2 { margin-top: 21px; font-size: 30px; }
