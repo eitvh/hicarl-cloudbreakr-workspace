@@ -152,7 +152,7 @@ export function ManualJobForm({region,rows,refresh,onInspect}:{region:string;row
  return <>
   <div className="manual-job-actions" role="group" aria-label="Manual job controls">
    <button ref={manageButton} type="button" onClick={manageJobs} aria-label="Manage jobs" title="Manage jobs">
-    <ListChecks size={17}/><span>Manage jobs</span>
+    <ListChecks size={17}/><span><span className="job-verb">Manage </span>jobs</span>
    </button>
    <Menu.Root>
     <Menu.Trigger ref={menuButton} aria-label="Manual job options" title="Create manual job">

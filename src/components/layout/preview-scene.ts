@@ -9,7 +9,7 @@ function sculpture(index:number) {
   const ink = material(0x47454a,.42);
   const pearl = material(0xfff4e0);
   const silver = material(0xbdb9b6,.48);
-  const accent = material([0xe99a85,0xc1acd9,0xffad77,0xffc253,0xb7a9da][index]);
+  const accent = material([0xe99a85,0xc1acd9,0xffad77,0xffc253,0xb7a9da,0xf9bc49][index]);
   const animations: Array<(t:number)=>void> = [];
   function add(geometry:THREE.BufferGeometry,mat:THREE.Material,x:number,y:number,z:number,parent=group) {
     const mesh = new THREE.Mesh(geometry,mat);
@@ -69,6 +69,15 @@ function sculpture(index:number) {
     add(new THREE.ConeGeometry(.125,.38,8),ink,0,-1.12,0,pencil).rotation.z=Math.PI;
     box(.25,.24,.25,accent,0,.94,0,.07,pencil);
     animations.push(t=>pencil.position.set(.72+Math.sin(t)*.18,.16+.08*Math.cos(t*3),.54));
+  }else if(index===5){
+    // Bevelled key and a floating key ring.
+    group.rotation.z=-.71;
+    add(new THREE.TorusGeometry(.58,.16,16,56),gold,0,.69,0);
+    box(.32,1.67,.27,gold,0,-.68,0);
+    box(.63,.24,.27,gold,.21,-1.38,0);
+    box(.45,.22,.27,gold,.15,-.93,0);
+    const ring=add(new THREE.TorusGeometry(.49,.07,12,40),silver,.36,1.12,.02);
+    animations.push(t=>{ring.rotation.y=.96+Math.sin(t)*.3});
   }else if(index===4){
     [ink,accent,pearl].forEach((mat,i)=>{
       const card=box(1.76,2.15,.16,mat,(i-1)*.3,0,(i-1)*.29);

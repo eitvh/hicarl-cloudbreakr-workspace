@@ -15,7 +15,7 @@ const destinations = [
  {title:'Instagram Post Monitoring',Icon:Camera,href:'/monitoring',detail:'Jobs, progress and costs'},
  {title:'Influencer search',Icon:UsersRound},
  {title:'Post search',Icon:Search},
- {title:'Notes',Icon:NotebookPen,href:'/notes',detail:'Your scratchpad'},
+ {title:'Personal library',Icon:NotebookPen,href:'/notes',detail:'Notes, URLs and credentials'},
  {title:'Saved items',Icon:Bookmark},
 ];
 

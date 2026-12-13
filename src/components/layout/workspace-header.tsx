@@ -8,7 +8,7 @@ import { AppearanceControl } from "./appearance-control";
 
 export function WorkspaceHeader({ children, section }: {
   children: ReactNode;
-  section?: "monitoring";
+  section?: "monitoring" | "notes";
 }) {
   return (
     <div className="dash-header">

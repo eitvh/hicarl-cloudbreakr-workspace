@@ -1,10 +1,10 @@
 /* Keep portalled menus, selects and dialogs on the same palette as their page. */
 @media screen {
-  html:has(.mysql-monitor,.dashboard-loading) {
+  html:has(.mysql-monitor,.notebook,.dashboard-loading) {
     --surface-edge: var(--border);
     --font-heading-display: "Space Grotesk Variable";
   }
-  html:not(.dark):has(.mysql-monitor,.dashboard-loading) {
+  html:not(.dark):has(.mysql-monitor,.notebook,.dashboard-loading) {
     --background: #f8f6f2;
     --foreground: #292520;
     --card: #fff;
@@ -24,7 +24,7 @@
     --wash: #ebd8c777;
     --warmth: #ffe5a94a;
   }
-  html.dark:has(.portal,.mysql-monitor,.dashboard-loading) {
+  html.dark:has(.portal,.mysql-monitor,.notebook,.dashboard-loading) {
     /* Inherit the original neutral surfaces and text from dashboard.css. */
     --ribbon-base: #212121;
     --primary: #ffbc42;
@@ -38,24 +38,24 @@
     --wash: transparent;
     --warmth: transparent;
   }
-  html:has(.mysql-monitor,.dashboard-loading) body {
+  html:has(.mysql-monitor,.notebook,.dashboard-loading) body {
     color: var(--foreground);
     font-family: "DM Sans Variable",sans-serif;
   }
-  html .work-content :is(.dash-shell:has(.mysql-monitor),.dashboard-loading) {
+  html .work-content :is(.dash-shell:has(.mysql-monitor,.notebook),.dashboard-loading) {
     background: radial-gradient(ellipse 75% 58% at 10% 0%,var(--wash),transparent),
       radial-gradient(ellipse 55% 65% at 98% 25%,var(--warmth),transparent),var(--background);
     color: var(--foreground);
     font-family: "DM Sans Variable",sans-serif;
   }
-  html .work-content :is(.mysql-monitor) > .pipeline-header {
+  html .work-content :is(.mysql-monitor,.notebook) > .pipeline-header {
     background: linear-gradient(110deg,#ffffff0d,transparent),var(--surface-glass);
     border: 1px solid var(--border);
     box-shadow: inset 0 1px #ffffff20,0 10px 28px #25170910;
     backdrop-filter: blur(26px) saturate(145%);
     border-radius: 25px;
   }
-  .mysql-monitor > .pipeline-header { margin-top: 20px; }
+  :is(.mysql-monitor,.notebook) > .pipeline-header { margin-top: 20px; }
   .pipeline-header .dash-header:has(.partners) { min-height: 64px; gap: 12px; }
   .partners {
     --brand-size: clamp(22px, 2.3vw, 28px);
@@ -80,11 +80,19 @@
   .dash-header:has(.partners) .workspace-header-actions { gap: 12px; justify-content: flex-end; }
   .dash-header .login-theme-switch { padding: 3px; background: var(--background); }
   .dash-header .login-theme-switch button[aria-pressed=true] { background: var(--card); color: var(--primary); }
-  .mysql-monitor, .dash-header {
+  .mysql-monitor, .notebook, .dash-header {
     --workspace-gold: #ffb52b;
     --gold-fill: linear-gradient(115deg,#ffce54 0%,var(--workspace-gold) 55%,#ff9828 100%);
     --gold-hover: linear-gradient(115deg,#ffdb79,#ffc044 55%,#ffa339);
     --gold-depth: inset 0 1px 0 #fff9,inset 0 -1px 0 #ae510040,0 3px 12px #df79021f;
+  }
+  .mysql-monitor .dash-heading {container:monitor-heading / inline-size}
+  .monitor-job-controls {
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:10px 16px;
+    margin-inline-start:auto;
   }
   .manual-job-actions {
     display:inline-flex;
@@ -142,7 +150,7 @@
   }
   .mysql-monitor .mysql-date-filters button[type=submit]:enabled:hover,
   html .dash-header:has(.partners) .workspace-menu-button:hover { background: var(--gold-hover); }
-  .mysql-monitor .pipeline-header .dash-heading h1 { font-family: "Space Grotesk Variable",sans-serif; font-size: clamp(17px,1.65vw,23px); }
+  :is(.mysql-monitor,.notebook) .pipeline-header .dash-heading h1 { font-family: "Space Grotesk Variable",sans-serif; font-size: clamp(17px,1.65vw,23px); }
   .mysql-monitor .mysql-date-filters [data-slot=select-trigger] { background: var(--card); }
   .editorial-time-settings .editorial-clock-back { background: #d39135; }
   .editorial-time-settings .editorial-clock-face { background: var(--feature-surface); }
@@ -241,11 +249,51 @@
     .mysql-monitor .monitor-selection-empty .run-selection-art { display: none; }
   }
 }
+/* Keep the actions with the filters when the full title row no longer fits. */
+@container monitor-heading (max-width: 770px) {
+  .monitor-job-controls .manual-job-actions button:first-child {padding-inline:10px 8px;gap:5px}
+  .monitor-job-controls .manual-job-actions button:last-of-type {padding-inline:7px 9px}
+  .monitor-job-controls .manual-job-actions button:first-child>span {text-transform:capitalize}
+  .monitor-job-controls .job-verb {display:none}
+}
+@container monitor-heading (max-width: 400px) {
+  .monitor-job-controls .manual-job-actions button:first-child>span {display:none}
+}
+@container monitor-heading (min-width: 671px) and (max-width: 915px) {
+  .mysql-monitor .dash-heading:has(.last-run)>div:first-child,
+  .mysql-monitor .dash-heading:has(.last-run) .title-line {display:contents}
+  .mysql-monitor .dash-heading:has(.last-run) .pipeline-identity {flex-basis:100%}
+}
+@container monitor-heading (max-width: 670px) {
+  .mysql-monitor .dash-heading>div:first-child,
+  .mysql-monitor .dash-heading .title-line {display:contents}
+  .mysql-monitor .pipeline-identity {flex-basis:100%}
+}
+@container monitor-heading (min-width: 356px) and (max-width: 670px) {
+  .mysql-monitor .dash-heading:not(:has(.last-run)) .pipeline-controls {flex:1;flex-wrap:nowrap}
+  .mysql-monitor .pipeline-controls .pipeline-select {flex:1}
+  .mysql-monitor .pipeline-controls .region-select {flex:1.25}
+}
+@container monitor-heading (min-width: 460px) and (max-width: 670px) {
+  .monitor-job-controls:not(:has(.last-run)) .manual-job-actions button:first-child>span {text-transform:none}
+  .monitor-job-controls:not(:has(.last-run)) .job-verb {display:inline}
+}
+@container monitor-heading (max-width: 355px) {
+  .mysql-monitor .dash-heading:not(:has(.last-run)) .pipeline-controls {order:1;width:100%}
+  .mysql-monitor .pipeline-controls .region-select {flex:1}
+  .mysql-monitor .dash-heading:not(:has(.last-run)) .pipeline-identity {flex:1;min-width:0}
+}
+@media screen and (max-width: 1140px) {
+  .monitor-job-controls:has(.last-run) .manual-job-actions button:first-child span {display:none}
+  .monitor-job-controls {gap:10px}
+}
 @media screen and (max-width: 800px) {
+  .monitor-job-controls .last-run {display:flex;gap:6px}
+  .monitor-job-controls .last-run strong {font-size:12px}
+  .monitor-job-controls .last-run>svg {display:none}
   .partners { --brand-size: 17px; }
   .dash-header:has(.partners) .workspace-header-actions { gap: 6px; }
   .manual-job-actions {height:36px}
-  .manual-job-actions button:first-child span { display:none }
   .manual-job-actions button:first-child {padding-inline:10px 8px}
   .manual-job-actions button:last-of-type {padding-inline:7px 9px}
   .dash-header .login-theme-switch button[aria-pressed=true] { display: none; }
@@ -260,25 +308,31 @@
   .pipeline-header .dash-header:has(.partners) { gap: 6px; }
   .dash-header .partners { margin-right: auto; }
   .partners { --brand-size: clamp(13px, 4vw, 17px); }
-  .dash-header .live-indicator { order: 5; flex-basis: 100%; justify-content: center; }
-  .mysql-monitor > .pipeline-header { margin-top: 12px; }
+  .mysql-monitor .dash-header .live-indicator {flex:none;max-width:none;border-radius:99px}
+  :is(.mysql-monitor,.notebook) > .pipeline-header { margin-top: 12px; }
   .mysql-monitor .monitor-selection-empty p { font-size: 14px; }
 }
 @media screen and (max-width: 470px) {
   .mysql-monitor .pipeline-header .dash-header:has(.partners) {
     display:grid;
-    grid-template-columns:minmax(0,1fr) auto auto;
+    grid-template-columns:minmax(0,1fr) repeat(3,auto);
     gap:9px 7px;
     padding-block:10px;
   }
-  .dash-header .manual-job-actions {grid-row:2;grid-column:1/3;justify-self:start}
-  .dash-header .manual-job-actions button:first-child span {display:inline}
-  .dash-header .manual-job-actions button:first-child {font-size:13px}
-  .dash-header .notification-bell {grid-row:2;grid-column:3;justify-self:center}
-  .dash-header .live-indicator {grid-row:3;grid-column:1/-1}
+  .mysql-monitor .pipeline-header .dash-header:has(.live-indicator) {
+    grid-template-columns:minmax(0,1fr) repeat(4,auto);
+    column-gap:5px;
+  }
+  .dash-header:has(.live-indicator) .partners {--brand-size:clamp(13px,3.4vw,16px)}
+  .dash-header:has(.live-indicator) .partners strong img {display:none}
+  .mysql-monitor .dash-header .live-indicator {padding-inline:8px;gap:4px}
 }
 @media screen and (max-width: 380px) {
   .partners { --brand-size: 13px; }
+  .dash-header:has(.live-indicator) .partners strong img {display:block}
+  .dash-header:has(.live-indicator) .partners strong span {display:none}
+  .dash-header:has(.live-indicator) .partners .cloud-brand {font-size:0}
+  .dash-header:has(.live-indicator) .partners .cloud-brand img {width:21px;height:21px}
   .pipeline-header .dash-header:has(.partners) {gap:4px}
 }
 @media screen and (max-width: 650px) {

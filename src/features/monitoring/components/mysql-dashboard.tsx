@@ -1,4 +1,5 @@
 ﻿"use client";
+import './live-process.css';
 import {RunStatus as Status} from './run-status';
 import {errorText} from '../lib/error-text';
 import {useCallback,useEffect,useState,useRef} from 'react';
@@ -23,7 +24,7 @@ import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@
 import {Tabs,TabsList,TabsTrigger,TabsContent} from '@/components/ui/tabs';
 import {Table,TableHeader,TableBody,TableRow,TableHead,TableCell} from '@/components/ui/table';
 import {animatePanelChange} from '@/lib/panel-motion';
-import {Database,Layers,ScanText,Send,Clock3,RefreshCw,ShieldCheck,Lock,Activity,ArrowDownToLine,ArrowUpFromLine,Cpu,Settings2,Check} from 'lucide-react';
+import {Database,Layers,ScanText,Send,Clock3,RefreshCw,ShieldCheck,Lock,Activity,Settings2,Check,SkipForward,CircleAlert,Sparkles} from 'lucide-react';
 type Run=Record<string,string|number|null>;
 function liveStageState(run: Run, stage: string, counter: string) {
  const started = run[stage + '_started_at'];
@@ -144,10 +145,11 @@ export function MysqlDashboard({telegramGroupUrl}:{telegramGroupUrl:string}){
   if(clockJob)return;
   const anchor=Number.isFinite(savedAt)?savedAt:0;
   const nextCheck=(now:number)=>anchor+(Math.max(0,Math.floor((now-anchor)/interval))+1)*interval;
-  let deadline=nextCheck(Date.now());
+  let deadline:number|undefined;
   const tick=()=>{
    const now=Date.now();
-   if(now>=deadline){
+   if(deadline===undefined)deadline=nextCheck(now);
+   else if(now>=deadline){
     deadline=nextCheck(now);
     void refresh();
    }
@@ -164,8 +166,9 @@ export function MysqlDashboard({telegramGroupUrl}:{telegramGroupUrl:string}){
  const hasExtraction=all.some(r=>num(r,'extractions_attempted')||num(r,'extraction_api_calls'));const pages=Math.max(1,Math.ceil(visible.length/4));const shownPage=Math.min(page,pages);
  const inspection=(r:Run)=><div className="mysql-inspector-body"><div className="mysql-run-id"><span>Job ID</span><code>{r.job_id}</code></div><div className="mysql-run-meta"><Status value={r.status}/><div className="run-context"><span className="run-context-attempt"><span>Attempt</span><strong>{r.attempt_no}</strong></span><span className="run-context-country"><Country value={r.region_key}/></span><span className="run-context-approach">{String(r.approach).charAt(0).toUpperCase()+String(r.approach).slice(1)}</span></div></div><Tabs key={String(r.job_id)+':'+r.attempt_no} defaultValue="summary" className="run-inspection-tabs"><TabsList aria-label="Run details"><TabsTrigger value="summary">Summary</TabsTrigger><TabsTrigger value="errors">Errors{!!errorText(r.error_type)&&<span className="run-error-dot" aria-label="Recorded error"/>}</TabsTrigger></TabsList><TabsContent value="summary"><section className="run-timeline"><h3>Execution timeline <span>{zoneLabel.offset}</span></h3>{[['Overall','started_at','finished_at'],['Fetch posts','fetch_started_at','fetch_finished_at'],['Embeddings','embedding_started_at','embedding_finished_at'],['Extraction','extraction_started_at','extraction_finished_at']].map(([label,a,b],index)=><div className="run-timeline-row" key={label}><span className="run-timeline-step">{String(index+1).padStart(2,'0')}</span><strong>{label}<small>{processDuration(r[a],r[b])}</small></strong><div><small>Started</small><time>{date(r[a])}</time></div><div><small>Finished</small><time>{r[b]?date(r[b]):r[a]?'Not recorded':'Not started'}</time></div></div>)}</section><div className="run-detail-metrics">{[['Fetched',num(r,'posts_synced')],['Published',num(r,'posts_published')],['Embedding failed',num(r,'embeddings_failed')],['AI estimate',usd(num(r,'embedding_estimated_cost_usd')+num(r,'extraction_estimated_cost_usd'))]].map(([label,value])=><div key={label}><small>{label}</small><strong>{typeof value==='number'?fmt(value):value}</strong></div>)}</div></TabsContent><TabsContent value="errors">{r.error_type?<section className="run-recorded-issue"><div><strong>Recorded pipeline issue</strong><time>{date(r.error_at)}</time></div><span>{errorText(r.error_type)}</span><p>{errorText(r.error_message)||'No error details were recorded.'}</p></section>:<div className="run-errors-empty"><ShieldCheck size={25}/><strong>No error recorded</strong></div>}</TabsContent></Tabs><footer className="run-update-footer"><span className="run-update-icon"><Clock3 size={15}/></span><div><span>Last updated</span><time>{date(r.updated_at)}</time></div><span className="run-update-zone">{zoneLabel.offset}</span></footer></div>;
  return <div className="dash-shell"><div className="dash-workspace mysql-monitor" data-applying={applying}><header className="pipeline-header"><WorkspaceHeader section="monitoring">{live&&<Button variant="ghost" className="activity-indicator live-indicator active" onClick={()=>{setLiveOpen(true);void refresh()}}><i/>{liveRuns.length===1?<><span>Running</span><span aria-hidden="true">|</span><span className="capitalize">{live.approach}</span><span aria-hidden="true">|</span>{liveCountry?<Image src={liveCountry.icon} alt={liveCountry.label} title={liveCountry.label} width={20} height={14}/>:live.region_key}</>:liveRuns.length+' runs active'}</Button>}<NotificationPanel telegramGroupUrl={telegramGroupUrl} rows={rows} loaded={loaded} error={error} date={date} onInspect={r=>{setInspect(r);setInspectOpen(true)}}/>
-   <ManualJobForm region={region} rows={rows} refresh={refresh} onInspect={run=>{setInspect(run);setInspectOpen(true)}}/>
   </WorkspaceHeader><section className="dash-heading"><div><div className="title-line"><div className="pipeline-identity"><Image className="instagram-outline" src="/brand/instagram-outline.svg" alt="" width={36} height={36}/><h1>Instagram Post Monitoring</h1></div><div className="pipeline-controls"><div className="pipeline-select"><DashboardSelect label="Pipeline source" value={source} onChange={v=>{setSource(v);reset()}} options={approachOptions}/></div><div className="region-select"><DashboardSelect label="Pipeline region" value={region} onChange={v=>{setRegion(v);reset()}} options={countryOptions}/></div></div></div></div>
+   <div className="monitor-job-controls">
+   <ManualJobForm region={region} rows={rows} refresh={refresh} onInspect={run=>{setInspect(run);setInspectOpen(true)}}/>
    {tab!=='overview' && (tab==='comparison'||hasSelection) && (
     <div className="last-run">
      <Clock3 size={16}/>
@@ -178,6 +181,7 @@ export function MysqlDashboard({telegramGroupUrl}:{telegramGroupUrl:string}){
      </span>}
     </div>
    )}
+   </div>
   </section></header>
  {tab!=='overview'&&tab!=='comparison'&&<form key={source+":"+region} className="dash-filters mysql-date-filters" onSubmit={e=>{e.preventDefault();if(applying||!draftStartDate||!selectedDraft||!draftAttempt)return;setApplying(true);applyTimer.current=setTimeout(()=>{setHasSelection(true);setJob(selectedDraft);setStartDate(draftStartDate);setAttempt(draftAttempt);setPage(1);setApplying(false)},window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:280)}}><label>Source job<DashboardSelect runFilter label="Source job" value={selectedDraft} onChange={v=>{setDraftJob(v);setDraftStartDate('all');setDraftAttempt('all')}} options={jobOptions(available,zone,busy)}/></label><label><span>Started on <InfoTip text="Start dates for attempts in the selected job. Totals include all work in each matching attempt, even when it continued on later days."/></span><DashboardSelect runFilter label="Attempt start date" value={draftStartDate} onChange={v=>{setDraftStartDate(v);setDraftAttempt('all')}} options={startOptions(draftRuns,zone,selectedDraft)}/></label><label>Run attempt<DashboardSelect runFilter label="Run attempt" value={draftAttempt} onChange={setDraftAttempt} options={attemptOptions(draftRuns,zone,draftStartDate,selectedDraft)}/></label><Button type="submit" disabled={busy||applying||!draftStartDate||!selectedDraft||!draftAttempt}>{applying?<><RefreshCw size={14} className="animate-spin"/>Applying</>:<>Apply filters</>}</Button></form>}
  {error&&<div className="dash-error" role="alert">{error}<Button variant="outline" onClick={refresh}>Retry</Button></div>}
@@ -204,13 +208,80 @@ export function MysqlDashboard({telegramGroupUrl}:{telegramGroupUrl:string}){
  </section></div>:tab==='usage'?<Card className="dash-panel mysql-usage-panel"><h2>Run attempts</h2><div className="dash-table report-table"><Table><TableHeader><TableRow><TableHead>Attempt</TableHead><TableHead>Status</TableHead><TableHead>Started</TableHead><TableHead>Duration</TableHead><TableHead>Published</TableHead><TableHead>AI estimate</TableHead></TableRow></TableHeader><TableBody>{visible.slice((shownPage-1)*4,shownPage*4).map(r=><TableRow key={String(r.attempt_no)} onClick={()=>{setInspect(r);setInspectOpen(true)}} className="cursor-pointer"><TableCell><button className="record-link" onClick={()=>{setInspect(r);setInspectOpen(true)}}>Attempt {r.attempt_no}</button></TableCell><TableCell><Status value={r.status}/></TableCell><TableCell>{date(r.started_at)}</TableCell><TableCell>{processDuration(r.started_at,r.finished_at)}</TableCell><TableCell>{fmt(num(r,'posts_published'))}</TableCell><TableCell>{usd(num(r,'embedding_estimated_cost_usd')+num(r,'extraction_estimated_cost_usd'))}</TableCell></TableRow>)}</TableBody></Table></div><Pagination label="Run attempts" page={shownPage} pages={pages} onPage={setPage}/></Card>:<Card className="dash-panel mysql-cost-panel"><h2>{tab==='cost'?'Embedding':'Extraction'} API cost <InfoTip text="Stored estimates in USD. Unknown charges and AWS costs are excluded."/></h2><div className="embedding-summary">{[['Known estimate',usd(sum((tab==='cost'?'embedding':'extraction')+'_estimated_cost_usd'))],['Unknown-cost calls',fmt(sum((tab==='cost'?'embedding':'extraction')+'_unknown_cost_calls'))],['API calls',fmt(sum((tab==='cost'?'embedding':'extraction')+'_api_calls'))],['Input tokens',fmt(sum((tab==='cost'?'embedding':'extraction')+'_input_tokens'))]].map(([label,value])=><span key={label}>{label}<strong>{value}</strong></span>)}</div><div className="dash-table report-table"><Table><TableHeader><TableRow><TableHead>Attempt</TableHead><TableHead>Input tokens</TableHead><TableHead>Output tokens</TableHead><TableHead>Estimated cost</TableHead></TableRow></TableHeader><TableBody>{visible.slice((shownPage-1)*4,shownPage*4).map(r=>{const k=tab==='cost'?'embedding':'extraction';return <TableRow key={String(r.attempt_no)}><TableCell>Attempt {r.attempt_no}</TableCell><TableCell>{fmt(num(r,k+'_input_tokens'))}</TableCell><TableCell>{fmt(num(r,k+'_output_tokens'))}</TableCell><TableCell>{usd(num(r,k+'_estimated_cost_usd'))}</TableCell></TableRow>})}</TableBody></Table></div><Pagination label="Cost by attempt" page={shownPage} pages={pages} onPage={setPage}/></Card>}
  </section></div></>}<footer className="mysql-original-footer"><div className="mysql-freshness"><span className="mysql-freshness-dot"/><span>Last updated</span><time dateTime={updated||undefined}>{updated?date(updated):'--'}</time><span className="mysql-zone-tag">{zoneLabel.label} | {zoneLabel.offset}</span></div><Button variant="ghost" size="sm" className="mysql-settings-trigger" onClick={()=>setSettingsOpen(true)}><Settings2 size={15}/>Settings</Button></footer>
  <Dialog open={inspectOpen} onOpenChange={setInspectOpen}><DialogContent className="mysql-inspector" onBackdropClick={()=>setInspectOpen(false)}><DialogHeader><DialogTitle>Run investigation</DialogTitle><DialogDescription>Job attempt | Recorded totals and stage timing</DialogDescription></DialogHeader>{inspect&&inspection(inspect)}</DialogContent></Dialog>
- <Dialog open={liveOpen} onOpenChange={setLiveOpen}><DialogContent className="live-dialog mysql-live-dialog live-refined" onBackdropClick={()=>setLiveOpen(false)}><DialogHeader className="live-refined-header" data-live={!!live}><div className="live-title-row"><DialogTitle>Live process</DialogTitle></div><div className="live-identity"><span className="live-country"><Country value={live?.region_key||region}/></span><span className="live-approach">{String(live?.approach||source).charAt(0).toUpperCase()+String(live?.approach||source).slice(1)}</span><span className="live-state-badge" data-running={!!live}><i/>{live?'Running':'No active run'}</span></div><DialogDescription className="sr-only">Current processing stages and saved run totals.</DialogDescription></DialogHeader><div className="mysql-live-body">{liveRuns.length>1&&<label className="live-attempt-picker">Running attempt<DashboardSelect label="Running attempt" value={runKey(live)} onChange={setLiveKey} options={liveRuns.map(r=>{
+ <Dialog open={liveOpen} onOpenChange={setLiveOpen}>
+  <DialogContent className="run-pulse" onBackdropClick={()=>setLiveOpen(false)}>
+   <DialogHeader className="pulse-heading">
+    <svg className="pulse-waves" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+     {Array.from({length:14},(_,i)=><path key={i} d={`M0 ${68+i*2} C90 ${90-i*5} 120 ${-50+i*6} 195 ${40+i*3} S275 ${95-i*5} 320 25`}/>)}
+    </svg>
+    <span className="pulse-symbol"><Activity size={23}/></span>
+    <div>
+     <div className="pulse-title">
+      <DialogTitle>Live process</DialogTitle>
+      <span className="pulse-status" data-active={!!live}><i/>{live?'Running':'Idle'}</span>
+     </div>
+     <div className="pulse-meta">
+      <Country value={live?.region_key||region}/>
+      <span className="capitalize">{live?.approach||source}</span>
+      {live&&<span>Attempt {live.attempt_no}</span>}
+     </div>
+    </div>
+    <DialogDescription className="sr-only">Current processing stages and saved run totals.</DialogDescription>
+   </DialogHeader>
+   <div className="pulse-body">
+    {liveRuns.length>1&&<label className="live-attempt-picker">Running attempt<DashboardSelect label="Running attempt" value={runKey(live)} onChange={setLiveKey} options={liveRuns.map(r=>{
  const country=countries.find(c=>c.value===r.region_key);
  const pipeline=String(r.approach).replace(/^./,c=>c.toUpperCase());
  const ambiguous=liveRuns.some(other=>other.job_id!==r.job_id&&other.approach===r.approach&&other.region_key===r.region_key&&other.attempt_no===r.attempt_no);
  return {value:runKey(r),label:`${pipeline} ${country?.label??r.region_key} Attempt ${r.attempt_no}`,description:ambiguous?'#'+String(r.job_id).slice(-8):undefined,
   content:<span className="live-attempt-option"><span>{pipeline}</span>{country?<Image src={country.icon} alt={country.label} title={country.label} width={20} height={14}/>:<span>{r.region_key}</span>}<span>Attempt {r.attempt_no}</span></span>};
- })}/></label>}{live?<>{!live.fetch_started_at&&!live.fetch_finished_at&&!num(live,'posts_synced')&&<p className="live-progress-note" role="status">No fetch activity recorded yet for this attempt.</p>}<div className="live-stage-list">{[['Fetch posts','fetch','posts_synced'],['Embeddings','embedding','embeddings_completed'],['Extraction','extraction','extractions_completed']].map(([label,k,count],index)=>{const state=liveStageState(live,k,count);return <section key={k} data-stage-state={state}><span className="live-stage-number">{state==='finished'?<Check size={16}/>:String(index+1).padStart(2,'0')}</span><div className="live-stage-label"><h3>{label}</h3><span>{state==='finished'?'Finished':state==='running'?'In progress':state==='reported'?'Progress recorded':'No activity recorded'}</span></div><div className="live-stage-count"><strong>{fmt(num(live,count))}</strong><span>{k==='fetch'?'posts fetched':'completed'}</span></div></section>})}</div><div className="live-totals-strip">{[['Published',fmt(num(live,'posts_published'))],['Skipped',fmt(num(live,'embeddings_skipped'))],['Failed',fmt(num(live,'embeddings_failed')+num(live,'extractions_failed'))],['AI estimate',usd(num(live,'embedding_estimated_cost_usd')+num(live,'extraction_estimated_cost_usd'))]].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div><div className="live-updated-row"><span>Attempt {live.attempt_no}</span><div><small>Updated</small><time>{date(live.updated_at)}</time></div></div></>:<div className="live-idle-state"><Check size={22}/><strong>No active run</strong><span>All recorded attempts have stopped or finished.</span></div>}</div><footer className="live-refined-footer"><span className="live-refresh-line"><RefreshCw size={12} className={busy?'animate-spin':''}/>{clockJob?clockLabel:busy?'Updating...':'Next check in '+Math.floor(refreshSeconds/60)+':'+String(refreshSeconds%60).padStart(2,'0')}</span><span>{zoneLabel.offset}</span></footer></DialogContent></Dialog>
+ })}/></label>}
+    {error&&<p role="alert" className="pulse-warning">Could not refresh job data. The last known status may be out of date.</p>}
+    {live?<div className="pulse-details" key={runKey(live)}>
+     <div className="pulse-section">
+      <h3>Pipeline stages</h3>
+      <span>Updated <time>{date(live.updated_at)}</time></span>
+     </div>
+     <ol className="pulse-stages">
+      {[
+       {label:'Fetch posts',stage:'fetch',counter:'posts_synced',Icon:Database},
+       {label:'Embeddings',stage:'embedding',counter:'embeddings_completed',Icon:Layers},
+       {label:'Extraction',stage:'extraction',counter:'extractions_completed',Icon:ScanText},
+      ].map(({label,stage,counter,Icon},index)=>{
+       const state=liveStageState(live,stage,counter);
+       const status={finished:'Finished',running:'In progress',reported:'Progress recorded',idle:'No activity recorded'}[state];
+       return <li key={stage} data-stage={stage} data-state={state}>
+        <div className="pulse-step">
+         <span><Icon size={17}/></span><h4>{label}</h4><small>0{index+1}</small>
+        </div>
+        <div className="pulse-count"><strong>{fmt(num(live,counter))}</strong> {stage==='fetch'?'posts fetched':'completed'}</div>
+        <div className="pulse-phase">
+         {state==='running'?<span className="pulse-bars" aria-hidden="true"><i/><i/><i/><i/><i/></span>:
+          state==='finished'?<Check size={15}/>:<Clock3 size={13}/>}
+         {status}
+        </div>
+       </li>
+      })}
+     </ol>
+     {!live.fetch_started_at&&!live.fetch_finished_at&&!num(live,'posts_synced')&&<p role="status">No fetch activity recorded yet for this attempt.</p>}
+     <dl className="pulse-totals">
+      {[
+       {label:'Published',value:fmt(num(live,'posts_published')),Icon:Send},
+       {label:'Skipped',value:fmt(num(live,'embeddings_skipped')),Icon:SkipForward},
+       {label:'Failed',value:fmt(num(live,'embeddings_failed')+num(live,'extractions_failed')),Icon:CircleAlert},
+       {label:'AI estimate',value:usd(num(live,'embedding_estimated_cost_usd')+num(live,'extraction_estimated_cost_usd')),Icon:Sparkles},
+      ].map(({label,value,Icon})=><div key={label} data-alert={label==='Failed'&&value!=='0'}>
+       <dt><Icon size={14}/>{label}</dt><dd>{value}</dd>
+      </div>)}
+     </dl>
+    </div>:<div className="pulse-idle" role="status"><Check size={24}/><strong>No active run</strong><span>All recorded attempts have stopped or finished.</span></div>}
+   </div>
+   <footer className="pulse-footer">
+    <span>{clockJob?clockLabel:busy?'Updating...':'Next check in '+Math.floor(refreshSeconds/60)+':'+String(refreshSeconds%60).padStart(2,'0')}</span>
+    <span>{zoneLabel.offset}</span>
+   </footer>
+  </DialogContent>
+ </Dialog>
 
  <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}><SheetContent side="bottom" className="monitor-settings-sheet editorial-time-settings">
  <div className="editorial-time-header"><SheetTitle>Date &amp; time</SheetTitle><SheetDescription>Choose how times appear.</SheetDescription></div>

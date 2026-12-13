@@ -8,7 +8,7 @@ const previews = [
   {name:"Instagram Post Monitoring", title:"Monitor every", focus:"stage.", description:"Track each job from fetching posts to publishing results. Check progress, usage and costs.", tags:["Lambda","Manual"], Icon:Activity},
   {name:"Influencer search", title:"Discover", focus:"creators.", description:"Explore creators by audience, interests and the content they share.", tags:["Coming soon"], Icon:UsersRound},
   {name:"Post search", title:"Find the right", focus:"posts.", description:"Search for posts by topic and see the context behind each result.", tags:["Coming soon"], Icon:ScanSearch},
-  {name:"Notes", title:"Capture your", focus:"ideas.", description:"Keep observations and reminders alongside the jobs you’re reviewing.", tags:["Saved in this browser"], Icon:NotebookPen},
+  {name:"Personal library", title:"Keep it", focus:"handy.", description:"Organize notes and URLs with labels, or try temporary credential drafts with sample data.", tags:["Notes","URLs","Credentials"], Icon:NotebookPen},
   {name:"Saved items", title:"Keep useful", focus:"references.", description:"Return to the posts and comparisons you’ve bookmarked.", tags:["Coming soon"], Icon:Bookmark},
 ];
 
