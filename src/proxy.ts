@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, authorizedSession } from "@/lib/auth";
 
+import { canAccessWorkspace } from "@/lib/permissions";
+
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (["/login", "/api/auth/login", "/api/auth/logout"].includes(path) ||
@@ -12,6 +14,12 @@ export async function proxy(request: NextRequest) {
     if (session) {
       if (path === "/api/auth/profile" && request.method === "GET") {
         return NextResponse.json({email: session.email, role: session.role}, {headers});
+      }
+      if (!canAccessWorkspace(session.role, request.method, request.nextUrl)) {
+        if (path.startsWith("/api/") || !["GET", "HEAD"].includes(request.method)) {
+          return NextResponse.json({error:"Admin access required."},{status:403,headers});
+        }
+        return NextResponse.redirect(new URL("/monitoring", request.url), {headers});
       }
       const response = NextResponse.next();
       response.headers.set("Cache-Control", headers["Cache-Control"]);

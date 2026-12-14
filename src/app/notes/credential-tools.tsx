@@ -3,6 +3,7 @@
 import {useState} from "react";
 import {Collapsible} from "@base-ui/react/collapsible";
 import {LibrarySelect} from "./library-motion";
+import {useLibraryConfirmation} from "./library-confirmation";
 import {ChevronDown,Dices,LayoutTemplate,Plus,Trash2} from "lucide-react";
 import {newField,type Field} from "./collection";
 
@@ -34,6 +35,7 @@ export function Templates({fields,templates,setTemplates,change}:{
   fields:Field[];templates:Template[];setTemplates:(next:Template[])=>void;change:(fields:Field[])=>void;
 }){
   const [name,setName]=useState("");
+  const {ask,dialog}=useLibraryConfirmation();
   const [open,setOpen]=useState(false);
   const presets:Template[]=[
     {name:"Login",fields:[newField("Username"),newField("Password")]},
@@ -45,14 +47,17 @@ export function Templates({fields,templates,setTemplates,change}:{
   return <Collapsible.Root className="nb-templates" open={open} onOpenChange={setOpen}>
     <Collapsible.Trigger><LayoutTemplate/>Templates<ChevronDown/></Collapsible.Trigger>
     <Collapsible.Panel className="nb-expand">
-      <p>Apply a layout or save field names and masking settings for this session. Values are excluded.</p>
+      <p>Apply a layout or save field names and masking settings in your private vault. Values are excluded.</p>
       <div className="nb-presets">{presets.map((t,i)=><div key={t.name}>
         <button onClick={()=>{
           const additions=t.fields.map(f=>({...newField(f.type),name:f.name,secret:f.secret}));
-          change([...fields.filter(f=>f.value),...additions]);
+          change([...fields.filter(f=>f.value||f.sealed),...additions]);
           setOpen(false);
         }}>{t.name}</button>
-        {i>=3&&<button aria-label={"Remove template "+t.name} onClick={()=>setTemplates(templates.filter(item=>item!==t))}><Trash2/></button>}
+        {i>=3&&<button aria-label={"Remove template "+t.name} onClick={()=>ask({
+          title:"Delete template?",description:"Deleting “"+t.name+"” leaves existing credentials unchanged.",
+          action:"Delete",proceed:()=>setTemplates(templates.filter(item=>item!==t))
+        })}><Trash2/></button>}
       </div>)}</div>
       <div className="nb-subtools">
         <input aria-label="Template name" placeholder="New template name" maxLength={32} value={name} onChange={e=>setName(e.target.value)}/>
@@ -62,5 +67,6 @@ export function Templates({fields,templates,setTemplates,change}:{
         }}><Plus/>Save layout</button>
       </div>
     </Collapsible.Panel>
+    {dialog}
   </Collapsible.Root>;
 }

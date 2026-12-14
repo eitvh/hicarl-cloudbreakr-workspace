@@ -74,11 +74,31 @@
   .nb-switch button[aria-pressed=true] {text-shadow:0 1px 3px #0003}
   .nb-search[data-searching=true] svg {color:var(--nb-gold)}
   .nb-editor header button:active svg,.nb-view button:active svg {scale:.9}
-  .nb-body[data-focus=false]>.nb-list .nb-results>button[aria-current=true]>svg:first-child {animation:nb-pop .23s ease-out}
-  .nb-body .nb-content,.nb-body .nb-filters,.nb-results>button,.nb-results>p,
+  .nb-results button[aria-current=true]>svg:first-child {animation:nb-pop .23s ease-out}
+  .notebook .nb-body .nb-row-actions button {
+    transition:background-color .18s,color .16s,transform .16s,box-shadow .18s
+  }
+  .notebook .nb-body .nb-row-actions svg,.nb-shackle {
+    transition:rotate .32s cubic-bezier(.3,1.65,.5,1),transform .29s cubic-bezier(.22,1.45,.4,1),
+      fill-opacity .19s,scale .22s
+  }
+  .nb-row-actions button[aria-pressed=true]::after {animation:nb-ring .4s ease-out}
+  .nb-row-actions button::before {transition:opacity .2s}
+  .nb-row-actions [aria-pressed=true] .nb-star {animation:nb-spark .42s ease-out}
+  .nb-row-actions [aria-pressed=true] .nb-tack {animation:nb-press .34s ease-out}
+  .nb-padlock[data-closed=true] rect {animation:nb-press .35s ease-out}
+  @keyframes nb-spark {0%{scale:.76;rotate:-30deg}50%{scale:1.25;rotate:10deg}80%{scale:.96;rotate:-3deg}}
+  @keyframes nb-press {0%{translate:0 -3px}40%{translate:0 2px}70%{translate:0 -1px}}
+  .nb-row-actions button:active svg {scale:.86}
+  .nb-body .nb-content,.nb-body .nb-filters,.nb-result,.nb-results>button,.nb-results>p,.nb-version-body,
   .nb-label-list>div,.nb-label-options>button,.nb-delete-label,.nb-label-compose,
   .nb-fields>.nb-field,.nb-site,.nb-history .nb-reading,.nb-bin [role=status]:not(:empty),
-  .nb-manager [role=alert],.nb-warning,.nb-gold span {animation:nb-rise .18s ease-out}
+  .nb-confirm [role=alert],.nb-warning,.nb-gold span,.nb-bin-search,.nb-bin-list>div,
+  .nb-passphrase form,.nb-confirm-actions,.nb-subtools {animation:nb-rise .18s ease-out}
+  .nb-confirm-icon {animation:nb-pop .26s ease-out}
+  .nb-confirm[data-ending-style] {pointer-events:none}
+  .nb-confirm[data-ending-style] :is(form,.nb-confirm-actions,.nb-confirm-icon) {opacity:0;translate:0 4px}
+  .nb-confirm :is(form,.nb-confirm-actions,.nb-confirm-icon) {transition:opacity .13s,translate .16s}
   .nb-body .nb-content {animation-name:nb-enter}
   .nb-expand {transition:height .23s cubic-bezier(.2,.8,.25,1),opacity .17s ease}
   .nb-expand[data-ending-style] {transition-duration:.17s;pointer-events:none}
@@ -136,8 +156,10 @@
       translate:0 -1px;box-shadow:0 4px 13px #f39c2438
     }
     .notebook .nb-gold:hover svg,.nb-presets button:hover .lucide-plus {transform:rotate(90deg)}
-    .nb-menu button:hover svg:first-child,.nb-results button:hover>svg:first-child {transform:translateX(2px)}
-    .nb-label-list button:hover svg,.nb-editor button:enabled:hover .lucide-pencil {transform:scale(1.12) rotate(-6deg)}
+    .nb-menu button:hover svg:first-child,.nb-results button[aria-current]:hover>svg:first-child {transform:translateX(2px)}
+    .nb-row-actions button:hover svg {transform:scale(1.14)}
+    .nb-label-list button:hover svg,.nb-editor button:enabled:hover .lucide-pencil-line {transform:scale(1.12) rotate(-6deg)}
+    .nb-editor header button:hover :is(.lucide-copy,.lucide-expand,.nb-padlock) {transform:scale(1.1) translateY(-1px)}
     .nb-format button:enabled:hover svg,.nb-bubble button:hover svg {transform:translateY(-1px)}
   }
 }

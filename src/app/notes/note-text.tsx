@@ -3,6 +3,7 @@
 import {useRef,useState} from "react";
 import {EditorContent,useEditor,type Editor,type JSONContent} from "@tiptap/react";
 import {Collapsible} from "@base-ui/react/collapsible";
+import {useLibraryConfirmation} from "./library-confirmation";
 import {BubbleMenu} from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
 import {TaskItem,TaskList} from "@tiptap/extension-list";
@@ -67,6 +68,10 @@ function Toolbar({editor,panel:activePanel,setPanel}:{editor:Editor;panel:Panel;
   const panel=activePanel??lastPanel;
   const [address,setAddress]=useState("");
   const chain=()=>editor.chain().focus();
+  const {ask,dialog}=useLibraryConfirmation();
+  function confirmDelete(part:string,proceed:()=>void){
+    ask({title:"Delete "+part+"?",description:"This removes the "+part+" and all its contents from the note.",action:"Delete",proceed});
+  }
   function tool(label:string,Icon:LucideIcon,run:()=>void,active?:boolean,disabled=false){
     return <button type="button" key={label} aria-label={label} title={label} aria-pressed={active} disabled={disabled}
       onMouseDown={e=>e.preventDefault()} onClick={run}><Icon/></button>;
@@ -111,10 +116,11 @@ function Toolbar({editor,panel:activePanel,setPanel}:{editor:Editor;panel:Panel;
     <Collapsible.Root open={editor.isActive("table")}><Collapsible.Panel className="nb-expand"><div className="nb-subtools">
       <button onClick={()=>chain().addRowAfter().run()}>+ Row</button>
       <button onClick={()=>chain().addColumnAfter().run()}>+ Column</button>
-      <button onClick={()=>chain().deleteRow().run()}>Remove row</button>
-      <button onClick={()=>chain().deleteColumn().run()}>Remove column</button>
-      <button onClick={()=>chain().deleteTable().run()}>Delete table</button>
+      <button onClick={()=>confirmDelete("row",()=>chain().deleteRow().run())}>Remove row</button>
+      <button onClick={()=>confirmDelete("column",()=>chain().deleteColumn().run())}>Remove column</button>
+      <button onClick={()=>confirmDelete("table",()=>chain().deleteTable().run())}>Delete table</button>
     </div></Collapsible.Panel></Collapsible.Root>
+    {dialog}
     <Collapsible.Root open={!!activePanel}><Collapsible.Panel className="nb-expand">
     <div key={panel} className="nb-subtools" onKeyDown={e=>{if(e.key==="Escape")setPanel(null)}}>
       {panel==="find"?<FindBar editor={editor}/>:panel==="link"?<>

@@ -3,9 +3,11 @@ import {connection} from 'next/server';
 import {Suspense} from 'react';
 import {SESSION_COOKIE,readSession} from '@/lib/auth';
 import {NotesEditor} from './notes-editor';
+import {LibraryLoading} from './library-loading';
 import './notebook.css';
 import './library-tools.css';
 import './library-motion.css';
+import './vault.css';
 
 async function AccountNotes(){
   await connection();
@@ -16,6 +18,6 @@ async function AccountNotes(){
 export const metadata={title:'Personal library'};
 export default function Notes(){
   return <main className="dash-shell"><div className="dash-workspace notebook">
-    <Suspense fallback={<p role="status">Opening personal library…</p>}><AccountNotes/></Suspense>
+    <Suspense fallback={<LibraryLoading/>}><AccountNotes/></Suspense>
   </div></main>;
 }

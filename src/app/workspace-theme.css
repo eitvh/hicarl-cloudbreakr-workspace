@@ -472,9 +472,11 @@ html.dark [data-slot=sheet-content].workspace-flyout {
   cursor:pointer;transition:background .2s;
 }
 .rail-account:is(:hover,[aria-expanded=true]) {background:color-mix(in srgb,var(--nav-accent) 9%,transparent)}
-.rail-account strong {
-  min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;line-height:1.2;
+.rail-account-label {
+  display:grid;min-width:0;gap:2px;text-align:left;line-height:1.2;
 }
+.rail-account-label>* {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail-account-label small {font-size:12px;font-weight:500;color:var(--nav-muted)}
 .rail-account>svg {flex:none;margin-left:auto;color:var(--nav-muted);transition:transform .25s}
 .rail-account[aria-expanded=true]>svg {transform:rotate(180deg)}
 .rail-avatar {

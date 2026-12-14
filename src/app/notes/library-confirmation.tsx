@@ -7,7 +7,7 @@ import {useRef,useState} from "react";
 type Confirmation = {
   title:string;
   description:string;
-  action:"Delete"|"Remove"|"Discard";
+  action:"Delete"|"Remove"|"Discard"|"Move to bin";
   proceed:()=>void;
 };
 

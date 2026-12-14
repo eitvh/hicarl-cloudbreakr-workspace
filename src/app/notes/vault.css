@@ -1,0 +1,143 @@
+.notebook .nb-master {
+  --paper:#fffefa;--subtle:#706c66;--edge:#dfdcd6;--control:#f8f6f2;
+  --accent-ink:#925109;--focus:#cf8115;--tint:#fff3db;--error:#aa381f;
+  --card-depth:0 18px 46px -22px #56391238,0 2px 4px #44351f08;
+  flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  font-family:"DM Sans Variable",sans-serif;
+}
+.dark .notebook .nb-master {
+  --paper:#232325;--subtle:#b8b6b5;--edge:#414143;--control:#19191b;
+  --accent-ink:#ffca6c;--focus:#ffbc48;--tint:#382e21;--error:#ffa18e;
+  --card-depth:0 22px 60px -18px #0006, inset 0 1px #ffffff08;
+}
+.vault-layout {
+  display:flex;min-height:100%;padding:clamp(12px,3vh,32px) 8px;
+  background:radial-gradient(ellipse 440px 320px at 50% 45%,#d0984310,transparent);
+}
+.vault-card {
+  margin:auto;position:relative;width:min(100%,490px);min-width:0;
+  background:var(--paper);border:1px solid var(--edge);border-radius:28px;
+  box-shadow:var(--card-depth);padding:18px 21px 30px;
+}
+.vault-card[data-setup=false] {max-width:452px}
+.vault-bar,.vault-bar span,.vault-bar button,.vault-submit span,.vault-tip {
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.vault-bar {justify-content:space-between;height:32px;padding-left:4px}
+.vault-bar span {font-size:14px;font-weight:650;letter-spacing:-.025em}
+.vault-bar span svg {color:var(--accent-ink)}
+.vault-card button {cursor:pointer}
+.vault-card button:disabled {cursor:default}
+.vault-bar button {width:32px;height:32px;border-radius:50%;color:var(--subtle);background:var(--control);transition:background .2s,color .2s,transform .2s}
+.vault-bar button:hover {background:var(--edge);color:inherit;transform:rotate(8deg)}
+.vault-controls {max-width:372px;margin:0 auto;text-align:center}
+.vault-card[data-setup=false] .vault-controls {max-width:346px}
+.vault-controls h1 {
+  font:700 clamp(27px,4vw,34px)/1.13 "DM Sans Variable",sans-serif;
+  letter-spacing:-.055em;margin:0 0 10px;text-wrap:balance;
+}
+.vault-controls p {margin:0 auto;max-width:342px;color:var(--subtle);font-size:14px;line-height:1.5;text-wrap:pretty}
+.vault-controls p+p {margin-top:8px}
+.vault-controls form {display:grid;gap:18px;margin:26px 0 0;text-align:left;min-width:0}
+.vault-controls label {font-size:13px;font-weight:630;line-height:1.35}
+.vault-controls label,.vault-card button,.vault-card input {font-family:inherit}
+.vault-card button:focus-visible {outline:2px solid var(--focus);outline-offset:3px}
+.vault-art {position:relative;width:188px;height:122px;display:grid;place-items:center;margin:0 auto 13px;isolation:isolate}
+.vault-art canvas {position:absolute;width:100%;height:100%;inset:0}
+.vault-art::before {
+  position:absolute;content:"";bottom:1%;width:84%;height:23%;z-index:-1;
+  background:radial-gradient(ellipse,#70410f40,transparent 66%);filter:blur(4px);
+}
+.dark .vault-art::before {background:radial-gradient(ellipse,#000a,transparent 69%)}
+.vault-fallback {width:54px;height:54px;color:var(--accent-ink);transform:rotate(-9deg)}
+.vault-art:has([data-ready]) .vault-fallback {visibility:hidden}
+.vault-symbol {display:grid;place-items:center;margin:14px auto 20px;background:var(--tint);color:var(--accent-ink);width:54px;height:54px;border-radius:18px}
+.nb-passphrase .vault-pin {--control:var(--background);--edge:var(--border);--focus:var(--nb-outline);--tint:var(--nb-tint);--accent-ink:var(--nb-gold)}
+.nb-passphrase .vault-pin,.vault-card .vault-pin {display:grid;gap:8px;min-width:0}
+.vault-pin span {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;position:relative}
+.vault-pin input {
+  position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:text;font-size:16px;
+  margin:0;z-index:1;
+}
+.vault-pin i {
+  display:grid;place-items:center;min-width:0;aspect-ratio:1/1.05;border-radius:14px;
+  background:var(--control);border:1px solid var(--edge);pointer-events:none;
+  transition:background .15s,border-color .15s,box-shadow .15s;
+}
+.vault-pin i::before,.vault-pin b {grid-area:1/1;display:block;border-radius:50%}
+.vault-pin i::before {content:"";height:5px;width:5px;background:var(--subtle,currentColor);opacity:.32}
+.vault-pin i[data-filled=true]::before {opacity:0}
+.vault-pin b {width:11px;height:11px;background:var(--accent-ink)}
+.vault-pin i[data-filled=true] {border-color:color-mix(in srgb,var(--focus) 32%,var(--edge))}
+.vault-pin span:focus-within i[data-cursor=true] {
+  border-color:var(--focus);box-shadow:0 0 0 3px #ffaa2421;background:var(--tint);
+}
+.vault-pin span:focus-within i[data-cursor=true][data-filled=false]::before {width:2px;height:20px;border-radius:1px;background:var(--focus);opacity:1}
+.vault-card[data-error=true] .vault-pin i {border-color:color-mix(in srgb,var(--error) 60%,var(--edge))}
+.vault-input {display:flex;align-items:center;gap:11px;border:1px solid var(--edge);background:var(--control);border-radius:14px;margin-top:7px}
+.vault-input:focus-within {border-color:var(--focus);box-shadow:0 0 0 3px #ffb84c22}
+.vault-input>svg {width:17px;margin-left:16px;color:var(--subtle)}
+.vault-input input {flex:1;min-width:0;height:46px;background:none;outline:none;border:0;font-size:16px;color:inherit}
+.vault-input button {display:grid;place-items:center;color:var(--subtle);height:42px;width:42px;border-radius:12px}
+.vault-input button svg {width:18px}
+.vault-controls .vault-submit {
+  width:100%;height:50px;border-radius:15px;color:#2b1b06;background:linear-gradient(110deg,#ffce56,#ffab2d);
+  box-shadow:inset 0 1px 0 #ffffff69,0 2px 3px #52240016;
+  margin-top:5px;font-size:15px;font-weight:750;
+  transition:filter .18s,transform .18s,background .2s;
+}
+.vault-controls>.vault-submit {margin-top:24px}
+.vault-submit:enabled:hover {filter:brightness(1.055);transform:translateY(-1px)}
+.vault-submit:enabled:active {transform:translateY(1px) scale(.99)}
+.vault-submit:enabled:hover svg {transform:translateX(3px)}
+.vault-card[data-success=true] .vault-submit {background:#9adec0;color:#123625}
+.vault-tip {margin:17px auto 0;font-size:12px;color:var(--subtle);line-height:1.4}
+.vault-tip svg {flex:none}
+.vault-controls [role=alert] {color:var(--error);font-size:13px;margin:12px auto 0;font-weight:550}
+@media (max-height:800px){
+  .vault-layout {padding-block:10px}
+  .vault-card {padding-block:14px 21px}
+  .vault-art {height:88px;width:140px;margin-bottom:8px}
+  .vault-controls h1 {font-size:29px}
+  .vault-controls form {margin-top:18px;gap:14px}
+  .vault-tip {margin-top:13px}
+}
+@media (max-width:520px){
+  .vault-layout {padding:8px 1px 14px}
+  .vault-card {border-radius:22px;padding-inline:clamp(14px,5vw,24px)}
+  .vault-bar {padding-left:0}
+  .vault-art {height:100px;width:150px}
+  .vault-pin span {gap:6px}
+  .vault-pin i {border-radius:11px}
+  .vault-controls p {font-size:13px}
+  .vault-tip {font-size:11px;gap:5px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .vault-card {animation:pin-appear .34s cubic-bezier(.2,.76,.32,1)}
+  .vault-controls h1,.vault-controls>p,.vault-controls form>*,.vault-tip {
+    animation:pin-rise .36s cubic-bezier(.2,.8,.32,1) both;
+  }
+  .vault-controls h1 {animation-delay:50ms}
+  .vault-controls>p {animation-delay:85ms}
+  .vault-controls form>:first-child {animation-delay:110ms}
+  .vault-controls form>:nth-child(2) {animation-delay:145ms}
+  .vault-controls form>:nth-child(3) {animation-delay:170ms}
+  .vault-controls form>.vault-submit {animation-delay:195ms}
+  .vault-tip {animation-delay:220ms}
+  .vault-pin i[data-filled=true] {animation:pin-tap .27s ease-out}
+  .vault-pin b {animation:pin-dot .31s cubic-bezier(.2,.75,.36,1.56)}
+  .vault-pin span:focus-within i[data-cursor=true][data-filled=false]::before {animation:pin-blink 1.15s ease-in-out infinite}
+  .vault-card[data-error=true] .vault-pin span {animation:pin-shake .3s ease-out}
+  .vault-submit span {animation:pin-rise .18s ease-out}
+  .vault-submit .lucide-loader-circle {animation:pin-spin 1s linear infinite}
+  .vault-card[data-success=true] .vault-art {animation:pin-fold .33s ease-in both}
+  .vault-card[data-success=true] .vault-symbol {animation:pin-dot .27s ease-out}
+}
+@keyframes pin-appear {from{opacity:0;transform:translateY(14px) scale(.98)}}
+@keyframes pin-rise {from{opacity:0;translate:0 7px}to{opacity:1;translate:0 0}}
+@keyframes pin-tap {35%{transform:scale(.94)}70%{transform:scale(1.035)}}
+@keyframes pin-dot {from{transform:scale(.15);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes pin-blink {50%{opacity:.2}}
+@keyframes pin-shake {20%,60%{translate:-4px}40%,80%{translate:4px}}
+@keyframes pin-fold {35%{scale:1.065}to{scale:.93}}
+@keyframes pin-spin {to{rotate:360deg}}

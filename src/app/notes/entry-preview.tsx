@@ -5,33 +5,66 @@ import {Check,Copy,Globe,ExternalLink,Eye,EyeOff} from "lucide-react";
 import {NoteText} from "./note-text";
 import {LabelToneContext} from "./library-labels";
 import type {Bookmark,Entry,Field} from "./collection";
+import {VaultContext} from "./vault-gate";
+import {readField} from "./vault-crypto";
 
-export function CopyValue({name,value}:{name:string;value:string}){
+export function CopyValue({name,value,resolve}:{name:string;value:string;resolve?:()=>Promise<string>}){
   const [status,setStatus]=useState("");
   const timer=useRef<number|undefined>(undefined);
   useEffect(()=>()=>window.clearTimeout(timer.current),[]);
   async function copy(){
     try{
-      await navigator.clipboard.writeText(value);
+      const text=resolve?await resolve():value;
+      if(document.hidden)throw Error();
+      await navigator.clipboard.writeText(text);
       setStatus("Copied");
     }catch{setStatus("Copy failed")}
     window.clearTimeout(timer.current);
     timer.current=window.setTimeout(()=>setStatus(""),1600);
   }
-  return <button type="button" className="nb-copy" data-copied={status==="Copied"} title={status||"Copy "+name} disabled={!value} aria-label={"Copy "+name} onClick={copy}>
+  return <button type="button" className="nb-copy" data-copied={status==="Copied"} title={status||"Copy "+name} disabled={!value&&!resolve} aria-label={"Copy "+name} onClick={copy}>
     {status==="Copied"?<Check/>:<Copy/>}
     <span role="status" className={status==="Copy failed"?"":"sr-only"}>{status}</span>
   </button>;
 }
 
+export function ProtectedValue({field,edit}:{field:Field;edit?:(value:string)=>void}){
+  const vault=useContext(VaultContext);
+  const [plain,setPlain]=useState<string>();
+  const [error,setError]=useState(false);
+  const request=useRef({generation:0});
+  useEffect(()=>{
+    const token=request.current;
+    function hide(){token.generation++;setPlain(undefined)}
+    function visibility(){if(document.hidden)hide()}
+    const timer=plain!==undefined?setTimeout(hide,30000):undefined;
+    document.addEventListener("visibilitychange",visibility);
+    return ()=>{token.generation++;clearTimeout(timer);document.removeEventListener("visibilitychange",visibility)};
+  },[plain]);
+  async function resolve(){
+    if(!vault)throw Error();
+    const current=request.current.generation;
+    const value=await readField(vault,field);
+    if(document.hidden||current!==request.current.generation)throw Error();
+    return value;
+  }
+  async function reveal(){
+    if(plain!==undefined){setPlain(undefined);return}
+    setError(false);
+    try{setPlain(await resolve())}catch{setError(true)}
+  }
+  return <>
+    {edit?<input aria-label={field.name} autoComplete="off" spellCheck={false} autoCapitalize="none"
+      placeholder="Saved · type to replace" value={plain??""} onChange={e=>edit(e.target.value)}/>:
+      <dd>{plain??"••••••••"}</dd>}
+    <button type="button" aria-label={plain!==undefined?"Hide value":"Reveal value"} onClick={reveal}>{plain!==undefined?<EyeOff/>:<Eye/>}</button>
+    <CopyValue name={field.name} value="" resolve={resolve}/>
+    {error&&<small role="alert">Unable to decrypt value.</small>}
+  </>;
+}
+
 function PreviewField({field}:{field:Field}){
-  const [visible,setVisible]=useState(false);
-  return <div className="nb-read-row">
-    <dt>{field.name}</dt>
-    <dd>{field.secret&&!visible?"••••••••":field.value}</dd>
-    {field.secret&&<button aria-label={visible?"Hide value":"Reveal value"} onClick={()=>setVisible(!visible)}>{visible?<EyeOff/>:<Eye/>}</button>}
-    <CopyValue name={field.name} value={field.value}/>
-  </div>;
+  return <div className="nb-read-row"><dt>{field.name}</dt><ProtectedValue field={field}/></div>;
 }
 
 export function SiteIcon({entry}:{entry:Bookmark}){

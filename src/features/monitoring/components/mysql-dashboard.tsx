@@ -11,6 +11,7 @@ import {WorkspaceHeader} from '@/components/layout/workspace-header';
 import {DashboardSelect} from '@/components/dashboard-select';
 import {processDuration,timestamp} from '../lib/display-time';
 import {NotificationPanel} from './notification-panel';
+import {useFullAccess} from '@/components/layout/workspace-shell';
 import {ManualJobForm} from './manual-job-form';
 import {approachOptions, jobOptions, startOptions, attemptOptions} from '../lib/run-filter-options';
 import {RunComparison} from './run-comparison';
@@ -41,6 +42,7 @@ const num=(r:Run,k:string)=>Number(r[k]||0),fmt=(v:number)=>v.toLocaleString(),u
 const countries=[{value:'HK',label:'Hong Kong',icon:'/brand/hong-kong.svg'},{value:'MY',label:'Malaysia',icon:'/brand/malaysia.svg'},{value:'SG',label:'Singapore',icon:'/brand/singapore.svg'}];
 function Country({value}:{value:unknown}){const c=countries.find(c=>c.value===value);return <span className="mysql-country">{c&&<Image src={c.icon} alt="" width={20} height={14}/>} {c?.label||String(value||'Unknown country')}</span>}
 export function MysqlDashboard({telegramGroupUrl}:{telegramGroupUrl:string}){
+ const fullAccess=useFullAccess();
  useEffect(()=>{
   const monitor=document.querySelector<HTMLElement>('.mysql-monitor');
   const header=monitor?.querySelector<HTMLElement>('.pipeline-header');
@@ -168,7 +170,7 @@ export function MysqlDashboard({telegramGroupUrl}:{telegramGroupUrl:string}){
  return <div className="dash-shell"><div className="dash-workspace mysql-monitor" data-applying={applying}><header className="pipeline-header"><WorkspaceHeader section="monitoring">{live&&<Button variant="ghost" className="activity-indicator live-indicator active" onClick={()=>{setLiveOpen(true);void refresh()}}><i/>{liveRuns.length===1?<><span>Running</span><span aria-hidden="true">|</span><span className="capitalize">{live.approach}</span><span aria-hidden="true">|</span>{liveCountry?<Image src={liveCountry.icon} alt={liveCountry.label} title={liveCountry.label} width={20} height={14}/>:live.region_key}</>:liveRuns.length+' runs active'}</Button>}<NotificationPanel telegramGroupUrl={telegramGroupUrl} rows={rows} loaded={loaded} error={error} date={date} onInspect={r=>{setInspect(r);setInspectOpen(true)}}/>
   </WorkspaceHeader><section className="dash-heading"><div><div className="title-line"><div className="pipeline-identity"><Image className="instagram-outline" src="/brand/instagram-outline.svg" alt="" width={36} height={36}/><h1>Instagram Post Monitoring</h1></div><div className="pipeline-controls"><div className="pipeline-select"><DashboardSelect label="Pipeline source" value={source} onChange={v=>{setSource(v);reset()}} options={approachOptions}/></div><div className="region-select"><DashboardSelect label="Pipeline region" value={region} onChange={v=>{setRegion(v);reset()}} options={countryOptions}/></div></div></div></div>
    <div className="monitor-job-controls">
-   <ManualJobForm region={region} rows={rows} refresh={refresh} onInspect={run=>{setInspect(run);setInspectOpen(true)}}/>
+   {fullAccess && <ManualJobForm region={region} rows={rows} refresh={refresh} onInspect={run=>{setInspect(run);setInspectOpen(true)}}/>}
    {tab!=='overview' && (tab==='comparison'||hasSelection) && (
     <div className="last-run">
      <Clock3 size={16}/>

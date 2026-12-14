@@ -2,12 +2,13 @@ import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import { awsCredentialsProvider } from "@vercel/functions/oidc";
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, authorizedSession } from "@/lib/auth";
-
-
+import { canReadManualJobs, hasFullAccess } from "@/lib/permissions";
 
 export async function GET(request:NextRequest) {
-  if (!await authorizedSession(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.json({error:"Sign in again."},{status:401});
+  const account = await authorizedSession(request.cookies.get(SESSION_COOKIE)?.value);
+  if (!account) return fail("Sign in again.",401);
   const params=request.nextUrl.searchParams;
+  if (!canReadManualJobs(account.role, params)) return fail("Admin access required.",403);
   if (params.has("sourceWindows")) {
     try {
       const result = await client.send(new InvokeCommand({
@@ -71,7 +72,7 @@ const timestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\+08:00$/;
 export async function POST(request:NextRequest) {
   const account = await authorizedSession(request.cookies.get(SESSION_COOKIE)?.value);
   if (!account) return fail("Sign in again.",401);
-  if (account.role === "member") return fail("Admin access required.",403);
+  if (!hasFullAccess(account.role)) return fail("Admin access required.",403);
   if (request.headers.get("origin") !== request.nextUrl.origin) return fail("Invalid request origin.",403);
   const body = await request.json().catch(()=>null);
   const control = body?.action === "stop" || body?.action === "retry" || body?.action === "resume_from_pc";

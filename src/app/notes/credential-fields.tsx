@@ -3,7 +3,7 @@
 import {useRef,useState} from "react";
 import {Eye,EyeOff,LockKeyhole,Pencil,Plus,Trash2,Unlock} from "lucide-react";
 import {PasswordTools} from "./credential-tools";
-import {CopyValue} from "./entry-preview";
+import {CopyValue,ProtectedValue} from "./entry-preview";
 import {fieldTypes,newField,type Field} from "./collection";
 
 function FieldRow({field,update,remove}:{field:Field;update:(change:Partial<Field>)=>void;remove:()=>void}){
@@ -23,13 +23,14 @@ function FieldRow({field,update,remove}:{field:Field;update:(change:Partial<Fiel
       <button type="button" aria-label={"Remove "+field.name+" field"} onClick={remove}><Trash2/></button>
     </div>
     <div className="nb-value">
+      {field.sealed?<ProtectedValue field={field} edit={value=>update({value,sealed:undefined})}/>:<>
       <input aria-label={field.name||"Custom value"} type={field.secret&&!visible?"password":"text"}
         value={field.value} autoComplete={field.secret?"new-password":"off"} spellCheck={false} autoCapitalize="none"
         placeholder="Enter value" onChange={e=>update({value:e.target.value})}/>
       {field.secret&&<button type="button" aria-label={visible?"Hide value":"Reveal value"} onClick={()=>setVisible(!visible)}>{visible?<EyeOff/>:<Eye/>}</button>}
-      <CopyValue name={field.name} value={field.value}/>
+      <CopyValue name={field.name} value={field.value}/></>}
     </div>
-    {field.type==="Password"&&<PasswordTools field={field} change={value=>{setVisible(false);update({value})}}/>}
+    {field.type==="Password"&&<PasswordTools field={field} change={value=>{setVisible(false);update({value,sealed:undefined})}}/>}
   </div>;
 }
 
@@ -39,8 +40,7 @@ export function CredentialFields({fields,onChange,confirmRemove}:{fields:Field[]
       update={patch=>onChange(fields.map(item=>item.id===field.id?{...item,...patch}:item))}
       remove={()=>{
         const remove=()=>onChange(fields.filter(item=>item.id!==field.id));
-        if(field.value)confirmRemove(remove);
-        else remove();
+        confirmRemove(remove);
       }}/>)}
     <div className="nb-presets">
       {fieldTypes.map(name=><button type="button" key={name}

@@ -1,21 +1,21 @@
 ﻿"use client";
 
-import {useEffect,useState} from "react";
+import {useState} from "react";
 import Image from "next/image";
 import {Popover} from "@base-ui/react/popover";
 import {ChevronDown,Clock3,LogOut,Loader2,ShieldCheck,UserRound} from "lucide-react";
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from "@/components/ui/dialog";
 import {Button} from "@/components/ui/button";
 
-export function AccountMenu({email,displayName,picture,signedInAt}:{email:string;displayName?:string;picture?:string;signedInAt?:number}){
+export function AccountMenu({email,displayName,picture,signedInAt,role}:{email:string;role:string;displayName?:string;picture?:string;signedInAt?:number}){
+  const [menuOpen,setMenuOpen]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [confirm,setConfirm]=useState(false);
-  const [menuOpen,setMenuOpen]=useState(false);
-  const [role,setRole]=useState("");
   const shortName=displayName?.match(/^Muhammad\s+Hafiz\s+Haiqal\b/i)
     ? "Hafiz Haiqal"
     : displayName?.split(/\s+/)[0];
+  const roleLabel=role==="unavailable"?"Role unavailable":role?role[0].toUpperCase()+role.slice(1):"Checking role…";
   const initials=shortName?.split(" ").map(word=>Array.from(word)[0]).join("").toUpperCase();
   const [failedPhoto,setFailedPhoto]=useState("");
   const avatar=<span className="rail-avatar" aria-hidden="true">
@@ -23,24 +23,6 @@ export function AccountMenu({email,displayName,picture,signedInAt}:{email:string
       ? <Image src={picture} alt="" width={72} height={72} unoptimized referrerPolicy="no-referrer" onError={()=>setFailedPhoto(picture)}/>
       : initials||<UserRound size={18}/>}
   </span>;
-
-  useEffect(()=>{
-    if(!menuOpen)return;
-    const controller=new AbortController();
-    async function loadRole(){
-      try{
-        const response=await fetch("/api/auth/profile",{cache:"no-store",signal:controller.signal});
-        if(!response.ok)throw Error();
-        const profile=await response.json();
-        if(profile.email!==email||!["owner","admin","member"].includes(profile.role))throw Error();
-        if(!controller.signal.aborted)setRole(profile.role);
-      }catch{
-        if(!controller.signal.aborted)setRole("unavailable");
-      }
-    }
-    void loadRole();
-    return ()=>controller.abort();
-  },[email,menuOpen]);
 
   async function logout(){
     setBusy(true);
@@ -56,9 +38,14 @@ export function AccountMenu({email,displayName,picture,signedInAt}:{email:string
   }
 
   return <>
-    <Popover.Root open={menuOpen} onOpenChange={open=>{if(open)setRole("");setMenuOpen(open)}}>
-      <Popover.Trigger className="rail-account" aria-label={"Account details for "+(shortName||email)}>
-        {avatar}<strong>{shortName||"My account"}</strong><ChevronDown size={15}/>
+    <Popover.Root open={menuOpen} onOpenChange={setMenuOpen}>
+      <Popover.Trigger className="rail-account" aria-label={`Account details for ${shortName||email}, ${roleLabel}`}>
+        {avatar}
+        <span className="rail-account-label">
+          <strong>{shortName||"My account"}</strong>
+          <small>{roleLabel}</small>
+        </span>
+        <ChevronDown size={15}/>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="top" sideOffset={10} align="start" className="rail-profile-position">
@@ -69,7 +56,7 @@ export function AccountMenu({email,displayName,picture,signedInAt}:{email:string
                 <Popover.Title>{displayName||email}</Popover.Title>
                 {displayName&&<div className="rail-email">{email.slice(0,email.lastIndexOf("@")+1)}<wbr/>{email.slice(email.lastIndexOf("@")+1)}</div>}
                 <Popover.Description aria-live="polite">
-                  {role==="unavailable"?"Role unavailable":role?role[0].toUpperCase()+role.slice(1):"Checking role…"}
+                  {roleLabel}
                 </Popover.Description>
               </div>
             </div>

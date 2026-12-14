@@ -22,6 +22,24 @@ html.dark:has(.work-content .notebook) {
   overflow:clip;padding-bottom:clamp(8px,2.5dvh,22px);
   scrollbar-color:var(--nb-thumb) transparent;
 }
+.nb-loading {
+  position:relative;isolation:isolate;margin:auto;display:grid;justify-items:center;
+  gap:18px;text-align:center;font-size:clamp(17px,2vw,21px);font-weight:600;letter-spacing:-.035em;
+}
+.nb-loading svg {height:clamp(58px,24dvh,82px);filter:drop-shadow(0 6px 6px #351b0026)}
+.nb-loading span {width:144px;height:3px;background:var(--border);border-radius:4px;overflow:hidden}
+.nb-loading span::after {
+  content:"";display:block;width:40%;height:100%;border-radius:inherit;background:var(--nb-gold);
+  transform:translateX(75%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .nb-loading {animation:nb-load-in .26s ease-out both}
+  .nb-loading svg {animation:nb-book .58s cubic-bezier(.2,.8,.4,1.25) both}
+  .nb-loading span::after {animation:nb-loading 1s ease-in-out infinite alternate}
+}
+@keyframes nb-load-in {from{opacity:0;translate:0 6px}}
+@keyframes nb-book {from{rotate:-14deg;scale:.8}to{rotate:0deg;scale:1}}
+@keyframes nb-loading {from{transform:translateX(0)}to{transform:translateX(150%)}}
 .notebook>.pipeline-header {flex:none;padding:0 clamp(14px,2vw,28px)}
 .notebook .nb-tools {display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--border)}
 .notebook .nb-tools .title-line,.notebook .pipeline-identity {display:flex;align-items:center;gap:12px}
@@ -61,6 +79,16 @@ html.dark:has(.work-content .notebook) {
 .nb-empty h2 {margin:14px 0 6px;font-size:clamp(20px,2vw,26px);font-weight:700;letter-spacing:-.045em}
 .nb-empty p {color:var(--muted-foreground);font-size:14px;line-height:1.6}
 .nb-empty strong {color:var(--nb-gold);white-space:nowrap}
+.nb-locked h2 {overflow-wrap:anywhere}
+.notebook .nb-locked button {margin:20px 4px 0;padding:0 16px}
+.notebook .nb-locked .nb-gold,.notebook .nb-editor header button[aria-pressed=true] {background:var(--gold-fill);color:#2e1a00;border-radius:30px}
+.notebook .nb-locked button svg {width:16px;height:16px;background:none;color:inherit;padding:0}
+.nb-confirm.nb-passphrase {max-height:90dvh;overflow:auto}
+.nb-passphrase label {display:grid;gap:6px;margin-top:14px;font-size:13px;font-weight:600}
+.nb-passphrase input {border:1px solid var(--border);border-radius:10px;padding:10px 12px;min-width:0;background:var(--background);color:var(--foreground);font-size:16px}
+.nb-passphrase input:focus {outline:2px solid #ec9e21;outline-offset:1px}
+.nb-passphrase [role=alert] {margin-top:10px;color:var(--danger);font-size:13px}
+.nb-passphrase .nb-confirm-actions button:last-child {background:#ffb52b;color:#352104}
 .nb-list {background:var(--nb-rail);padding:14px;gap:14px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .nb-list>.nb-search,.nb-list>.nb-labels,.nb-editor>header,.nb-editor>.nb-warning,.notebook>.nb-warning {flex:none}
 .nb-content {display:flex;flex-direction:column;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}

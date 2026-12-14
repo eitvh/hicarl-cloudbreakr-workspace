@@ -28,7 +28,7 @@ export function LabelManager({kind,labels,disabled,update}:{
     setFilter("");setColor("amber");setName("");setPrevious("");setDeleting("");setError("");
   }
   function apply(from:string,to:string){
-    if(!update(from,to,color))return setError("Unable to save labels in this browser.");
+    if(!update(from,to,color))return setError("Unable to save labels.");
     reset();
   }
   function submit(){
@@ -48,7 +48,7 @@ export function LabelManager({kind,labels,disabled,update}:{
           <span><Tags size={22} aria-hidden="true"/></span>
           <div>
           <Dialog.Title>Manage labels</Dialog.Title>
-        <Dialog.Description>{sections[kind]} only · {kind==="credential"?"Temporary":"Saved in this browser"}</Dialog.Description>
+        <Dialog.Description>{sections[kind]} only · Private vault</Dialog.Description>
           </div>
         </header>
         {deleting?<div className="nb-delete-label">

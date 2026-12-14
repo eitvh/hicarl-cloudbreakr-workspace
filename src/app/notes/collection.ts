@@ -1,8 +1,10 @@
 import type {JSONContent} from '@tiptap/react';
 export const fieldTypes=["Email","Username","Password","Custom"] as const;
 type FieldType=typeof fieldTypes[number];
-export type Field = {id:string;type:FieldType;name:string;value:string;secret:boolean};
-type Item = {id:string;title:string;labels:string[];created?:number;updated:number;pinned?:boolean;favorite?:boolean;folder?:"archive"|"trash"};
+export type Cipher={iv:string;ciphertext:string};
+export type Field = {id:string;type:FieldType;name:string;value:string;secret:boolean;sealed?:Cipher};
+export type ItemLock={salt:string;iv:string;ciphertext:string}&({version:1|2}|{version:3;wrappedKey:string});
+type Item = {lock?:ItemLock;id:string;title:string;labels:string[];created?:number;updated:number;pinned?:boolean;favorite?:boolean;folder?:"archive"|"trash";deletedAt?:number};
 export type Revision = {title:string;text:string;doc?:JSONContent;updated:number};
 export type Note = Item & {kind:"note";text:string;doc?:JSONContent;history?:Revision[]};
 export type Credential = Item & {kind:"credential";fields:Field[]};
@@ -19,7 +21,7 @@ export function newEntry(kind:Entry["kind"]):Entry{
   return kind==="note"?{...base,kind,text:""}:{...base,kind,fields:[newField("Email")]};
 }
 
-// The credential collection lives in React state only. Persist plain notes separately.
+
 export const tones=["amber","rose","lilac","peach","mint","sky","indigo","lime","crimson","slate"] as const;
 export type Tone=typeof tones[number];
 export type Colors=Record<string,Tone>;
