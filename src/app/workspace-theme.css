@@ -652,3 +652,5 @@ html:not(.dark) .rail-profile {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.dark :is(.partners,.panel-brand) img[src="/brand/hicarl.svg"] {content:url("/brand/hicarl-inverse.svg")}
